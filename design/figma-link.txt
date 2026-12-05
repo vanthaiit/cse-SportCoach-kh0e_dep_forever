@@ -1,0 +1,8 @@
+# LINK THIẾT KẾ GIAO DIỆN (FIGMA) - NHÓM SPORTCOACH
+
+## Link file thiết kế của nhóm
+
+* **File Figma chính (Wireframe & UI):** https://www.figma.com/design/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?node-id=172-4&t=whkuaJtMZODsHMYp-0
+
+* **Link chạy thử Prototype:** https://www.figma.com/proto/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?node-id=172-3&t=whkuaJtMZODsHMYp-0&scaling=min-zoom&content-scaling=fixed&page-id=172%3A2&starting-point-node-id=172%3A3
+
