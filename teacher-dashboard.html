@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard giáo viên – SportCoach</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head">
+        <h1 class="page-title">
+          🧑‍🏫 Xin chào cô/thầy <span id="hello-name"></span>!
+        </h1>
+        <p class="page-sub">Tổng quan lớp, giáo án và tình hình luyện tập.</p>
+      </div>
+
+      <div id="stats-state"></div>
+      <div class="grid cols-4" id="stats-grid"></div>
+
+      <div class="grid cols-2 section" style="align-items: start">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 Học sinh đăng ký theo môn</div>
+          </div>
+          <div class="card-body">
+            <canvas id="chart-regs" style="width: 100%; height: 300px"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💬 Góp ý mới từ học sinh</div>
+            <a class="btn ghost small" href="visitor-sport-feedback.html"
+              >Xem tất cả</a
+            >
+          </div>
+          <ul
+            class="list-clean"
+            style="padding: 6px 18px"
+            id="feedback-list"
+          ></ul>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="flex-between mb-1">
+          <h2 class="section-title" style="margin: 0">📚 Giáo án gần đây</h2>
+          <div class="flex">
+            <a class="btn primary small" href="teacher-lesson-plan.html"
+              >Soạn giáo án mới</a
+            >
+            <a class="btn ghost small" href="teacher-skill-grading.html"
+              >Chấm điểm</a
+            >
+            <a class="btn ghost small" href="teacher-move-video.html"
+              >Thêm video động tác</a
+            >
+          </div>
+        </div>
+        <div class="card"><div id="plans-box"></div></div>
+      </section>
+    </main>
+  </body>
+</html>
