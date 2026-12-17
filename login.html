@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng nhập – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container login-layout">
+  <section class="login-hero" aria-label="Sân vận động Olympic">
+    <div><p>SportCoach</p><h2>Giáo dục thể chất</h2></div>
+  </section>
+  <div class="card auth-card">
+    <div class="card-body">
+      <div class="auth-logo">🏅</div>
+      <h1 style="text-align:center;margin-bottom:4px">Đăng nhập SportCoach</h1>
+      <p class="muted" style="text-align:center" id="welcome">Chào mừng trở lại! 🏃‍♂️</p>
+      <form id="login-form" novalidate class="mt-2">
+        <div class="form-group">
+          <label for="lg-user">Tên đăng nhập *</label>
+          <input type="text" id="lg-user" autocomplete="username" placeholder="student">
+          <div class="error-text">Vui lòng nhập tên đăng nhập.</div>
+        </div>
+        <div class="form-group">
+          <div class="flex-between">
+            <label for="lg-pass">Mật khẩu *</label>
+            <a href="forgot-password.html" class="small">Quên mật khẩu?</a>
+          </div>
+          <input type="password" id="lg-pass" autocomplete="current-password" placeholder="••••">
+          <div class="error-text">Vui lòng nhập mật khẩu.</div>
+        </div>
+        <button type="submit" class="btn primary" style="width:100%">Đăng nhập</button>
+        <div class="error-text" id="lg-global" style="text-align:center;margin-top:8px">Tên đăng nhập hoặc mật khẩu không đúng.</div>
+      </form>
+      <p class="hint mt-2" style="text-align:center">Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a></p>
+    </div>
+    <div class="card-footer" style="flex-direction:column;align-items:stretch">
+      <strong class="small">🔑 Tài khoản demo (mật khẩu: <span class="kbd">123</span>)</strong>
+      <div class="flex mt-1" style="flex-wrap:wrap">
+        <button class="btn ghost small" data-u="student">🎒 student – Học sinh</button>
+        <button class="btn ghost small" data-u="teacher">🧑‍🏫 teacher – Giáo viên</button>
+        <button class="btn ghost small" data-u="admin">🛠️ admin – Quản trị</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("login.html");
+  const HOME = { student: "student-dashboard.html", teacher: "teacher-dashboard.html", admin: "admin-dashboard.html" };
+
+  const existing = SC.session.getUser();
+  const next = new URLSearchParams(location.search).get("next");
+  if (existing) { location.href = next || HOME[existing.role] || "index.html"; }
+
+  const userEl = document.getElementById("lg-user");
+  const passEl = document.getElementById("lg-pass");
+  const form = document.getElementById("login-form");
+  const globalErr = document.getElementById("lg-global");
+
+  document.querySelectorAll("[data-u]").forEach(btn =>
+    btn.addEventListener("click", () => { userEl.value = btn.dataset.u; passEl.value = "123"; form.requestSubmit(); })
+  );
+
+  function setInvalid(el, bad) { el.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    globalErr.style.display = "none";
+    let ok = true;
+    ok = setInvalid(userEl, !userEl.value.trim()) && ok;
+    ok = setInvalid(passEl, !passEl.value) && ok;
+    if (!ok) return;
+
+    SC.api.list("users").then(users => {
+      const u = users.find(x => x.username === userEl.value.trim() && x.password === passEl.value && x.status === "active");
+      if (!u) {
+        globalErr.style.display = "block";
+        SC.toast("Đăng nhập thất bại!", "error");
+        return;
+      }
+      SC.session.login(u);
+      SC.toast("Xin chào " + u.name + "!", "success");
+      setTimeout(() => { location.href = next || HOME[u.role] || "index.html"; }, 400);
+    }).catch(err => {
+      globalErr.textContent = err.message;
+      globalErr.style.display = "block";
+    });
+  });
+</script>
+</body>
+</html>
