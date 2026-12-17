@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportCoach – Trang chủ</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .hero {
+    background: linear-gradient(90deg, #09251ee8, #09251eab), url("assets/images/olympic-stadium.webp") center / cover; color: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 32px; text-align: center; margin-bottom: 32px;
+  }
+  .hero h1 { font-size: 2.2rem; margin-bottom: 10px; }
+  .hero p { color: white; max-width: 640px; margin: 0 auto 20px; }
+  .hero .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero .hero-emoji { font-size: 52px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main class="container">
+  <section class="hero">
+    <div class="hero-emoji">🏅🏸🏀🏐🏃</div>
+    <h1>SportCoach – Học Giáo dục thể chất trực quan</h1>
+    <p>Video động tác từng bước, sơ đồ sân tập tương tác, nhật ký luyện tập và biểu đồ tiến độ thể lực. Trường giảng dạy 4 môn: cầu lông, bóng rổ, bóng chuyền và điền kinh.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="login.html">Đăng nhập</a>
+      <a class="btn ghost" href="visitor-sport-overview.html">Giới thiệu bộ môn</a>
+      <a class="btn ghost" href="visitor-clip-preview.html">Xem động tác mẫu</a>
+      <a class="btn ghost" href="benefits.html">Lợi ích GDTT</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">🎯 4 môn thể thao trong hệ thống</h2>
+    <div id="sports-state"></div>
+    <div class="grid cols-4" id="sports-grid"></div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">✨ Tính năng nổi bật</h2>
+    <div class="grid cols-4">
+      <div class="card sport-card"><div class="sport-icon">🎬</div><h3>Video động tác từng bước</h3><p>Chọn động tác để xem video MP4 và đọc hướng dẫn kỹ thuật.</p></div>
+      <div class="card sport-card"><div class="sport-icon">🗺️</div><h3>Sơ đồ sân tập tương tác</h3><p>Sơ đồ SVG có chú thích vị trí đứng, đường chạy, khu vực kỹ thuật.</p></div>
+      <div class="card sport-card"><div class="sport-icon">📈</div><h3>Biểu đồ tiến độ thể lực</h3><p>Đồ thị canvas theo tuần: quãng chạy, thời gian luyện tập.</p></div>
+      <div class="card sport-card"><div class="sport-icon">⏱️</div><h3>Nhật ký luyện tập</h3><p>Ghi quãng chạy, số vòng, thời gian kèm đồng hồ bấm giờ.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">👥 Vai trò trong hệ thống</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="responsive-cards">
+          <thead><tr><th>Vai trò</th><th>Nhiệm vụ chính</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Vai trò">👤 Khách</td><td data-label="Nhiệm vụ">Xem giới thiệu bộ môn, lợi ích GDTT, xem thử video động tác và gửi góp ý</td></tr>
+            <tr><td data-label="Vai trò">🎒 Học sinh</td><td data-label="Nhiệm vụ">Đăng ký 1 môn/năm học, học giáo án, ôn video, ghi nhật ký và xem tiến độ</td></tr>
+            <tr><td data-label="Vai trò">🧑‍🏫 Giáo viên</td><td data-label="Nhiệm vụ">Soạn giáo án, quản lý video động tác, chấm điểm, tổ chức giải đấu và đọc góp ý</td></tr>
+            <tr><td data-label="Vai trò">🛠️ Quản trị viên</td><td data-label="Nhiệm vụ">Quản lý tài khoản, khối lớp, cấu hình môn thể thao</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("index.html");
+  const stateEl = document.getElementById("sports-state");
+  const gridEl = document.getElementById("sports-grid");
+  SC.setStatus(stateEl, "loading");
+  SC.api.list("sports", s => s.status === "active")
+    .then(sports => {
+      if (!sports.length) { SC.setStatus(stateEl, "empty", "Chưa có môn thể thao nào được cấu hình."); return; }
+      SC.setStatus(stateEl, "ready");
+      gridEl.innerHTML = sports.map(sp => `
+        <div class="card sport-card">
+          <div class="sport-icon">${sp.icon}</div>
+          <h3>${SC.esc(sp.name)}</h3>
+          <p>${SC.esc(sp.desc)}</p>
+          <div class="card-footer" style="justify-content:center;border:none;padding:0 0 16px">
+            <a class="btn primary small" href="visitor-clip-preview.html?sport=${sp.id}">Xem động tác mẫu</a>
+          </div>
+        </div>`).join("");
+    })
+    .catch(err => SC.setStatus(stateEl, "error", err.message));
+</script>
+</body>
+</html>
