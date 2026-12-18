@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Soạn giáo án theo tuần – SportCoach</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head flex-between">
+        <div>
+          <h1 class="page-title">📋 Soạn giáo án theo tuần</h1>
+          <p class="page-sub">
+            Tạo giáo án, gắn video động tác và sơ đồ sân tập cho từng lớp.
+          </p>
+        </div>
+        <div class="flex">
+          <button class="btn primary" id="btn-new">➕ Soạn giáo án mới</button>
+        </div>
+      </div>
+
+      <div class="filter-bar mb-2">
+        <div class="form-group">
+          <label for="f-sport">Môn</label
+          ><select id="f-sport">
+            <option value="">Tất cả môn</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-class">Lớp</label
+          ><select id="f-class">
+            <option value="">Tất cả lớp</option>
+            <option>10A1</option>
+            <option>10A2</option>
+            <option>11A2</option>
+            <option>12A1</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-status">Trạng thái</label
+          ><select id="f-status">
+            <option value="">Tất cả</option>
+            <option value="draft">Bản nháp</option>
+            <option value="published">Đã xuất bản</option>
+            <option value="archived">Đã lưu trữ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card"><div id="plan-list"></div></div>
+    </main>
+
+    <!-- Modal giáo án -->
+    <div class="modal-overlay" id="plan-modal">
+      <div class="modal" style="max-width: 760px">
+        <div class="modal-header">
+          <strong id="pm-title">Soạn giáo án mới</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <form id="plan-form" novalidate>
+            <div class="form-group">
+              <label for="pf-title"
+                >Tiêu đề giáo án * <span class="muted">(≥8 ký tự)</span></label
+              >
+              <input
+                type="text"
+                id="pf-title"
+                placeholder="Tuần 1 – Nhập môn..."
+              />
+              <div class="error-text">Tiêu đề cần ít nhất 8 ký tự.</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pf-sport">Môn *</label>
+                <select id="pf-sport"></select>
+                <div class="error-text">Vui lòng chọn môn.</div>
+              </div>
+              <div class="form-group">
+                <label for="pf-class">Lớp *</label>
+                <select id="pf-class">
+                  <option value="">— Chọn lớp —</option>
+                  <option>10A1</option>
+                  <option>10A2</option>
+                  <option>11A2</option>
+                  <option>12A1</option>
+                </select>
+                <div class="error-text">Vui lòng chọn lớp.</div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pf-week"
+                  >Tuần * <span class="muted">(1–35)</span></label
+                >
+                <input
+                  type="number"
+                  id="pf-week"
+                  min="1"
+                  max="35"
+                  placeholder="1"
+                />
+                <div class="error-text">Tuần từ 1 đến 35.</div>
+              </div>
+              <div class="form-group">
+                <label for="pf-video"
+                  >Video động tác gắn
+                  <span class="muted">(tùy chọn)</span></label
+                >
+                <select id="pf-video"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="pf-obj">Mục tiêu *</label>
+              <textarea
+                id="pf-obj"
+                placeholder="Học sinh thực hiện đúng..."
+              ></textarea>
+              <div class="error-text">Mục tiêu cần ít nhất 10 ký tự.</div>
+            </div>
+            <div class="form-group">
+              <label for="pf-content"
+                >Nội dung phân bổ thời gian *
+                <span class="muted"
+                  >(vd: Khởi động 10' – Luyện tập 20' – Thả lỏng 10')</span
+                ></label
+              >
+              <textarea id="pf-content"></textarea>
+              <div class="error-text">Nội dung cần ít nhất 15 ký tự.</div>
+            </div>
+            <div class="form-group">
+              <label for="pf-court"
+                >🗺️ Thiết kế sơ đồ sân tập &amp; ghi chú
+                <span class="muted"
+                  >(chọn môn để đặt vị trí đứng, vẽ đường chạy, khu vực kỹ thuật
+                  và tooltip động tác cho học sinh)</span
+                ></label
+              >
+              <div id="pf-court-preview" class="court-preview-box hidden">
+                <div class="court-diagram" id="pf-court-box"></div>
+              </div>
+              <textarea
+                id="pf-court"
+                class="mt-1"
+                placeholder="Ghi chú tổng quan sơ đồ sân tập (vd: Chia sân thành 4 khu...)"
+              ></textarea>
+            </div>
+            <div class="form-group">
+              <label for="pf-doc"
+                >Nội dung giáo án chi tiết
+                <span class="muted"
+                  >(tùy chọn – học sinh đọc trực tuyến)</span
+                ></label
+              >
+              <textarea
+                id="pf-doc"
+                rows="7"
+                placeholder="## Mục tiêu bài học&#10;- Nắm được kỹ thuật...&#10;&#10;## Tiến trình giảng dạy&#10;- Khởi động..."
+              ></textarea>
+              <p class="hint">
+                Dùng dòng bắt đầu bằng <span class="kbd">##</span> cho tiêu đề
+                mục, dấu <span class="kbd">-</span> cho gạch đầu dòng.
+              </p>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="pf-save">
+            Lưu giáo án (bản nháp)
+          </button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
