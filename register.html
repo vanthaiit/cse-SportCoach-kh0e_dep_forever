@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng ký tài khoản – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container auth-page">
+  <div class="card auth-card">
+    <div class="card-body">
+      <div class="auth-logo">🎒</div>
+      <h1 style="text-align:center;margin-bottom:4px">Đăng ký tài khoản </h1>
+      <p class="muted" style="text-align:center">Tạo tài khoản để đăng ký môn và theo dõi tiến độ thể lực.</p>
+      <form id="reg-form" novalidate class="mt-2">
+        <div class="form-group">
+          <label for="rg-name">Họ và tên *</label>
+          <input type="text" id="rg-name" placeholder="Nguyễn Văn A">
+          <div class="error-text">Họ tên cần ít nhất 3 ký tự.</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rg-user">Tên đăng nhập *</label>
+            <input type="text" id="rg-user" placeholder="tối thiểu 4 ký tự">
+            <div class="error-text" id="err-user">Tối thiểu 4 ký tự, không dấu, không khoảng trắng.</div>
+          </div>
+          <div class="form-group">
+            <label for="rg-email">Email *</label>
+            <input type="text" id="rg-email" placeholder="email@example.com">
+            <div class="error-text" id="err-email">Email chưa đúng định dạng.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rg-pass">Mật khẩu * <span class="muted">(≥6 ký tự)</span></label>
+            <input type="password" id="rg-pass">
+            <div class="error-text">Mật khẩu cần ít nhất 6 ký tự.</div>
+          </div>
+          <div class="form-group">
+            <label for="rg-pass2">Xác nhận mật khẩu *</label>
+            <input type="password" id="rg-pass2">
+            <div class="error-text">Mật khẩu xác nhận không khớp.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rg-role">Vai trò *</label>
+            <select id="rg-role"><option value="student">Học sinh</option><option value="teacher">Giáo viên</option></select>
+          </div>
+        </div>
+        <div class="form-row" id="school-fields">
+          <div class="form-group">
+            <label for="rg-grade">Khối lớp *</label>
+            <select id="rg-grade">
+              <option value="10">Khối 10</option>
+              <option value="11">Khối 11</option>
+              <option value="12">Khối 12</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rg-class">Lớp *</label>
+            <input type="text" id="rg-class" list="class-options" placeholder="10A1">
+            <datalist id="class-options"></datalist>
+            <div class="error-text">Vui lòng nhập lớp (ví dụ 10A1).</div>
+          </div>
+        </div>
+        <button type="submit" class="btn primary" style="width:100%" id="reg-btn">Tạo tài khoản</button>
+      </form>
+      <p class="hint mt-2" style="text-align:center">Đã có tài khoản? <a href="login.html">Đăng nhập</a></p>
+    </div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("register.html");
+  const el = id => document.getElementById(id);
+  el("rg-role").addEventListener("change", () => {
+    const student = el("rg-role").value === "student";
+    el("school-fields").hidden = !student;
+    el("rg-grade").disabled = el("rg-class").disabled = !student;
+  });
+  let usersCache = [];
+
+  function showClasses() {
+    const grade = el("rg-grade").value;
+    const names = [...new Set(usersCache.filter(u => u.role === "student" && String(u.grade) === grade && u.class).map(u => u.class))].sort();
+    el("class-options").innerHTML = names.map(name => '<option value="' + SC.esc(name) + '"></option>').join("");
+    el("rg-class").placeholder = grade + "A1";
+  }
+  el("rg-grade").addEventListener("change", () => { el("rg-class").value = ""; showClasses(); });
+  SC.api.list("users").then(users => { usersCache = users; showClasses(); });
+
+  function setInvalid(input, bad) { input.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  el("reg-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = el("rg-name").value.trim();
+    const user = el("rg-user").value.trim();
+    const email = el("rg-email").value.trim();
+    const pass = el("rg-pass").value;
+    const pass2 = el("rg-pass2").value;
+    const role = el("rg-role").value;
+    const student = role === "student";
+    const klass = el("rg-class").value.trim();
+
+    const userOk = /^[a-zA-Z0-9_.]{4,}$/.test(user);
+    const userFree = !usersCache.some(u => u.username.toLowerCase() === user.toLowerCase());
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const emailFree = !usersCache.some(u => u.email.toLowerCase() === email.toLowerCase());
+
+    el("err-user").textContent = !userOk ? "Tối thiểu 4 ký tự, không dấu, không khoảng trắng."
+      : !userFree ? "Tên đăng nhập đã tồn tại." : "";
+    el("err-email").textContent = !emailOk ? "Email chưa đúng định dạng."
+      : !emailFree ? "Email đã được sử dụng." : "";
+
+    let ok = true;
+    ok = setInvalid(el("rg-name"), name.length < 3) && ok;
+    ok = setInvalid(el("rg-user"), !userOk || !userFree) && ok;
+    ok = setInvalid(el("rg-email"), !emailOk || !emailFree) && ok;
+    ok = setInvalid(el("rg-pass"), pass.length < 6) && ok;
+    ok = setInvalid(el("rg-pass2"), pass2 !== pass) && ok;
+    ok = setInvalid(el("rg-class"), student && klass.length < 2) && ok;
+    if (!ok) { SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error"); return; }
+
+    const btn = el("reg-btn");
+    btn.disabled = true;
+    btn.textContent = "Đang tạo tài khoản...";
+    SC.api.create("users", {
+      username: user, password: pass, name, email,
+      role, class: student ? klass : "", grade: student ? Number(el("rg-grade").value) : null, status: "active"
+    }).then(created => {
+      SC.session.login(created);
+      SC.toast("Tạo tài khoản thành công! Chào " + name + " 🎉", "success");
+      setTimeout(() => location.href = student ? "student-registration.html" : "teacher-dashboard.html", 500);
+    }).catch(err => {
+      SC.toast(err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "Tạo tài khoản";
+    });
+  });
+</script>
+</body>
+</html>
