@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>403 – Không có quyền truy cập</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container auth-page">
+  <div class="card auth-card" style="text-align:center">
+    <div class="card-body">
+      <div style="font-size:64px">🚫</div>
+      <h1>403 – Không có quyền truy cập</h1>
+      <p class="muted mt-1">Mỗi vai trò chỉ truy cập được khu vực của mình:</p>
+      <ul class="list-clean" style="text-align:left">
+        <li><span>🎒 Học sinh</span><span class="badge green">student</span></li>
+        <li><span>🧑‍🏫 Giáo viên</span><span class="badge blue">teacher</span></li>
+        <li><span>🛠️ Quản trị viên</span><span class="badge red">admin</span></li>
+      </ul>
+      <p class="notice mt-2" id="current-role">Bạn đang đăng nhập với vai trò: ...</p>
+      <div class="flex mt-2" style="justify-content:center">
+        <a class="btn primary" href="index.html">🏠 Về trang chủ</a>
+        <button class="btn ghost" id="switch-btn">🔁 Đăng nhập bằng tài khoản khác</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("403.html");
+  const u = SC.session.getUser();
+  const ROLE_LABEL = { guest: "Khách (chưa đăng nhập)", student: "Học sinh", teacher: "Giáo viên", admin: "Quản trị viên" };
+  document.getElementById("current-role").textContent = "Bạn đang đăng nhập với vai trò: " + ROLE_LABEL[u ? u.role : "guest"];
+  document.getElementById("switch-btn").addEventListener("click", () => {
+    localStorage.removeItem("sportcoach_session");
+    location.href = "login.html";
+  });
+</script>
+</body>
+</html>
