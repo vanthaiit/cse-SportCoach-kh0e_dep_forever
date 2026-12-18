@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thông báo – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .noti-item { display: flex; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); cursor: pointer; align-items: flex-start; }
+  .noti-item:last-child { border-bottom: none; }
+  .noti-item .n-icon { font-size: 24px; }
+  .noti-item.unread { background: var(--accent-soft); }
+  .noti-item.read { opacity: .65; }
+  .noti-item .n-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-top: 8px; flex-shrink: 0; }
+  .noti-item.read .n-dot { background: var(--border); }
+  .noti-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head flex-between" style="flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 class="page-title">🔔 Thông báo</h1>
+      <p class="page-sub" id="noti-sub"><strong id="unread-count">0</strong> thông báo chưa đọc.</p>
+    </div>
+    <div class="flex" style="flex-wrap:wrap;gap:8px">
+      <button class="btn primary hidden" id="btn-open-compose">📢 Đăng thông báo</button>
+      <button class="btn ghost" id="filter-btn">👁 Chưa đọc</button>
+      <button class="btn ghost" id="mark-all">Đánh dấu tất cả đã đọc</button>
+    </div>
+  </div>
+
+  <!-- Form đăng thông báo dành cho giáo viên -->
+  <div class="card mb-2 hidden" id="compose-card">
+    <div class="card-header">
+      <div class="card-title">📢 Đăng thông báo tới môn học / lớp học</div>
+      <button type="button" class="icon-btn" id="btn-close-compose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="card-body">
+      <div class="grid cols-3">
+        <div class="form-group">
+          <label for="nf-sport">Gửi tới môn học</label>
+          <select id="nf-sport"><option value="">Tất cả các môn</option></select>
+        </div>
+        <div class="form-group">
+          <label for="nf-class">Gửi tới khối / lớp</label>
+          <select id="nf-class">
+            <option value="">Tất cả học sinh</option>
+            <option value="Khối 10">Khối 10</option>
+            <option value="Khối 11">Khối 11</option>
+            <option value="Khối 12">Khối 12</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="nf-icon">Loại thông báo</label>
+          <select id="nf-icon">
+            <option value="📢">📢 Thông báo chung</option>
+            <option value="🗓️">🗓️ Lịch tập / Đổi lịch</option>
+            <option value="🎬">🎬 Bài tập / Video</option>
+            <option value="🏆">🏆 Thi đấu / Kiểm tra</option>
+            <option value="⚠️">⚠️ Lưu ý quan trọng</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="nf-title">Tiêu đề thông báo *</label>
+        <input type="text" id="nf-title" placeholder="VD: Thay đổi giờ tập Cầu lông chiều thứ 5...">
+        <div class="error-text">Vui lòng nhập tiêu đề ít nhất 5 ký tự.</div>
+      </div>
+      <div class="form-group">
+        <label for="nf-body">Nội dung chi tiết *</label>
+        <textarea id="nf-body" rows="3" placeholder="Nhập nội dung cần gửi tới học sinh..."></textarea>
+        <div class="error-text">Vui lòng nhập nội dung ít nhất 10 ký tự.</div>
+      </div>
+      <div class="flex" style="justify-content:flex-end;gap:8px">
+        <button type="button" class="btn ghost" id="btn-cancel-compose">Hủy</button>
+        <button type="button" class="btn primary" id="btn-send-noti">📤 Đăng thông báo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card"><div id="noti-list"></div></div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("notifications.html");
+  const user = SC.session.requireRole("student", "teacher");
+  const isTeacher = user.role === "teacher";
+
+  const KEY = "sportcoach_notifications_read";
+  const listEl = document.getElementById("noti-list");
+  const composeCard = document.getElementById("compose-card");
+
+  let sports = [];
+  let allNotis = [];
+  let visibleNotis = [];
+  let mySportId = "";
+  let showUnreadOnly = false;
+
+  function getRead() {
+    try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+  function saveRead(set) { localStorage.setItem(KEY, JSON.stringify(Array.from(set))); }
+
+  function updateHeaderBadge(unreadCount) {
+    const btn = document.querySelector(".noti-btn");
+    if (!btn) return;
+    let badge = btn.querySelector(".noti-badge");
+    if (unreadCount > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "noti-badge";
+        btn.appendChild(badge);
+      }
+      badge.textContent = unreadCount;
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  function init() {
+    if (isTeacher) {
+      document.getElementById("btn-open-compose").classList.remove("hidden");
+      document.getElementById("btn-open-compose").addEventListener("click", () => {
+        composeCard.classList.toggle("hidden");
+        if (!composeCard.classList.contains("hidden")) document.getElementById("nf-title").focus();
+      });
+      ["btn-close-compose", "btn-cancel-compose"].forEach(id =>
+        document.getElementById(id).addEventListener("click", () => composeCard.classList.add("hidden"))
+      );
+      document.getElementById("btn-send-noti").addEventListener("click", publishNotification);
+    }
+
+    document.getElementById("filter-btn").addEventListener("click", e => {
+      showUnreadOnly = !showUnreadOnly;
+      e.target.textContent = showUnreadOnly ? "👁 Tất cả" : "👁 Chưa đọc";
+      render();
+    });
+    document.getElementById("mark-all").addEventListener("click", () => {
+      const read = getRead();
+      visibleNotis.forEach(n => read.add(n.id));
+      saveRead(read);
+      SC.toast("Đã đánh dấu tất cả đã đọc.", "success");
+      render();
+    });
+
+    window.addEventListener("storage", e => {
+      if (e.key === "sportcoach_db_v2") load();
+    });
+
+    Promise.all([SC.api.list("sports"), SC.api.list("users")]).then(([sp, us]) => {
+      sports = sp;
+      if (isTeacher) {
+        document.getElementById("nf-sport").innerHTML = `<option value="">Tất cả các môn</option>` +
+          sp.map(s => `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`).join("");
+        const classes = [...new Set(us.filter(u => u.role === "student" && u.class && u.class !== "—").map(u => u.class))].sort();
+        document.getElementById("nf-class").innerHTML =
+          `<option value="">Tất cả học sinh</option>` +
+          `<option value="Khối 10">Khối 10</option>` +
+          `<option value="Khối 11">Khối 11</option>` +
+          `<option value="Khối 12">Khối 12</option>` +
+          classes.map(c => `<option value="${SC.esc(c)}">Lớp ${SC.esc(c)}</option>`).join("");
+      }
+      load();
+    });
+  }
+
+  function load() {
+    SC.setStatus(listEl, "loading");
+    const reqs = [SC.api.list("notifications")];
+    if (!isTeacher) reqs.push(SC.api.list("registrations", r => r.studentId === user.id));
+
+    Promise.all(reqs).then(([notis, regs]) => {
+      allNotis = notis.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      if (isTeacher) {
+        visibleNotis = allNotis;
+      } else {
+        const curYear = user.grade || 10;
+        const curReg = (regs || []).find(r => Number(r.year) === curYear);
+        mySportId = curReg ? curReg.sportId : "";
+        const myGradeLabel = "Khối " + curYear;
+        visibleNotis = allNotis.filter(n => {
+          const sportOk = !n.sportId || n.sportId === mySportId;
+          const classOk = !n.targetClass || n.targetClass === user.class || n.targetClass === myGradeLabel;
+          return sportOk && classOk;
+        });
+      }
+      render();
+    }).catch(err => SC.setStatus(listEl, "error", err.message));
+  }
+
+  function render() {
+    const read = getRead();
+    const unreadTotal = visibleNotis.filter(n => !read.has(n.id)).length;
+    document.getElementById("unread-count").textContent = unreadTotal;
+    updateHeaderBadge(unreadTotal);
+
+    let rows = visibleNotis.map(n => ({ ...n, isRead: read.has(n.id) }));
+    if (showUnreadOnly) rows = rows.filter(n => !n.isRead);
+
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="state"><div class="state-icon">📭</div><p>${showUnreadOnly ? "Không còn thông báo chưa đọc." : "Chưa có thông báo nào dành cho bạn."}</p></div>`;
+      return;
+    }
+
+    listEl.innerHTML = rows.map(n => {
+      const sp = n.sportId ? sports.find(s => s.id === n.sportId) : null;
+      const sportTag = sp ? `<span class="badge blue">${sp.icon} ${SC.esc(sp.name)}</span>` : `<span class="badge gray">Tất cả môn</span>`;
+      const classTag = n.targetClass ? `<span class="badge green">🎯 ${SC.esc(n.targetClass)}</span>` : `<span class="badge gray">Toàn trường</span>`;
+      const canDelete = isTeacher && (!n.authorId || n.authorId === user.id);
+      return `
+      <div class="noti-item ${n.isRead ? "read" : "unread"}" data-id="${SC.esc(n.id)}">
+        <div class="n-icon">${n.icon || "📢"}</div>
+        <div style="flex:1">
+          <strong>${SC.esc(n.title)}</strong>
+          <p class="muted small" style="margin-top:4px">${SC.esc(n.body)}</p>
+          <div class="noti-meta">
+            ${sportTag}
+            ${classTag}
+            <span class="hint">${n.authorName ? "GV: " + SC.esc(n.authorName) + " · " : ""}${SC.esc(n.date || "")}</span>
+          </div>
+        </div>
+        ${canDelete ? `<button type="button" class="btn danger small" data-del-noti="${SC.esc(n.id)}" title="Xóa thông báo">🗑️</button>` : ""}
+        <div class="n-dot"></div>
+      </div>`;
+    }).join("");
+
+    listEl.querySelectorAll(".noti-item").forEach(item =>
+      item.addEventListener("click", e => {
+        if (e.target.closest("[data-del-noti]")) return;
+        const read2 = getRead();
+        if (read2.has(item.dataset.id)) read2.delete(item.dataset.id);
+        else read2.add(item.dataset.id);
+        saveRead(read2);
+        render();
+      })
+    );
+
+    listEl.querySelectorAll("[data-del-noti]").forEach(btn =>
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (!confirm("Xóa thông báo này?")) return;
+        SC.api.remove("notifications", btn.dataset.delNoti).then(() => {
+          SC.toast("Đã xóa thông báo.", "success");
+          load();
+        }).catch(err => SC.toast(err.message, "error"));
+      })
+    );
+  }
+
+  function publishNotification() {
+    const titleEl = document.getElementById("nf-title");
+    const bodyEl = document.getElementById("nf-body");
+    const title = titleEl.value.trim();
+    const body = bodyEl.value.trim();
+    const sportId = document.getElementById("nf-sport").value;
+    const targetClass = document.getElementById("nf-class").value;
+    const icon = document.getElementById("nf-icon").value;
+
+    const titleBad = title.length < 5;
+    const bodyBad = body.length < 10;
+    titleEl.closest(".form-group").classList.toggle("invalid", titleBad);
+    bodyEl.closest(".form-group").classList.toggle("invalid", bodyBad);
+    if (titleBad || bodyBad) {
+      SC.toast("Vui lòng nhập tiêu đề (≥5 ký tự) và nội dung (≥10 ký tự).", "error");
+      return;
+    }
+
+    SC.api.create("notifications", {
+      icon,
+      title,
+      body,
+      sportId,
+      targetClass,
+      authorId: user.id,
+      authorName: user.name,
+      date: new Date().toISOString().slice(0, 10)
+    }).then(() => {
+      SC.toast("Đã đăng thông báo thành công! 📢", "success");
+      titleEl.value = "";
+      bodyEl.value = "";
+      composeCard.classList.add("hidden");
+      load();
+    }).catch(err => SC.toast(err.message, "error"));
+  }
+
+  init();
+</script>
+</body>
+</html>
