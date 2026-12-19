@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng ký môn thể thao – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .year-card { border-top: 4px solid var(--primary); }
+  .year-card h3 { display: flex; justify-content: space-between; align-items: center; }
+  .sport-option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px;
+    cursor: pointer; margin-bottom: 8px; transition: all .15s; background: var(--surface);
+    width: 100%; text-align: left; font: inherit;
+  }
+  .sport-option:hover:not(:disabled) { border-color: var(--primary); }
+  .sport-option.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+  .sport-option.taken { opacity: .55; cursor: not-allowed; background: var(--surface-2); }
+  .sport-option.taken .opt-name { text-decoration: line-through; }
+  .sport-option .opt-icon { font-size: 24px; }
+  .sport-option .opt-status { margin-left: auto; font-size: .75rem; }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">📝 Đăng ký môn thể thao</h1>
+    <p class="page-sub">Mỗi năm học chọn <strong>1 môn</strong> và <strong>không học trùng môn quá 1 lần</strong> trong 3 năm (Khối 10, 11, 12). Nhà trường xếp lớp <strong>tách riêng theo từng khối</strong>, không trộn lẫn giữa các khối.</p>
+  </div>
+
+  <div class="notice info mb-2">
+    🏫 <strong>Quy tắc xếp lớp chống xung đột trình độ:</strong>
+    Mỗi học sinh chỉ học tối đa <strong>1 lần / môn</strong> trong suốt cấp THPT để mọi học sinh trong lớp đều xuất phát từ cơ bản như nhau. Các tiết học được xếp <strong>riêng từng khối (Khối 10, Khối 11, Khối 12)</strong>, không trộn học sinh khác khối.
+  </div>
+
+  <div class="card mb-2"><div class="card-body">
+    <div class="flex-between">
+      <strong>Tiến độ đăng ký: <span id="reg-count">0</span>/3 năm học</strong>
+      <div class="flex">
+        <button class="btn primary" id="save-btn" disabled>💾 Lưu đăng ký</button>
+
+      </div>
+    </div>
+    <div class="progress-bar mt-1"><div id="reg-progress" style="width:0%"></div></div>
+    <div class="error-text mt-1" id="save-error">Vui lòng chọn ít nhất một môn để lưu.</div>
+  </div></div>
+
+  <div id="year-state"></div>
+  <div class="grid cols-3" id="year-grid"></div>
+
+  <section class="section">
+    <h2 class="section-title">🗂️ Lịch sử đăng ký</h2>
+    <div class="card"><div id="history-box"></div></div>
+  </section>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("student-registration.html");
+  const user = SC.session.requireRole("student");
+
+  const yearState = document.getElementById("year-state");
+  const yearGrid = document.getElementById("year-grid");
+  const historyBox = document.getElementById("history-box");
+  const saveError = document.getElementById("save-error");
+
+  let sports = [];
+  let registrations = [];          // của học sinh hiện tại
+  const YEARS = [10, 11, 12];
+  const picks = { 10: null, 11: null, 12: null }; // lựa chọn hiện tại trên UI
+
+  SC.setStatus(yearState, "loading");
+  Promise.all([
+    SC.api.list("sports"),
+    SC.api.list("registrations", r => r.studentId === user.id)
+  ]).then(([sp, rg]) => {
+    sports = sp;
+    registrations = rg;
+    rg.forEach(r => { picks[r.year] = r.sportId; });
+    SC.setStatus(yearState, "ready");
+    renderYears();
+    renderHistory();
+  }).catch(err => SC.setStatus(yearState, "error", err.message));
+
+  function sportById(id) { return sports.find(s => s.id === id); }
+
+  function renderYears() {
+    const save = document.getElementById("save-btn");
+    const unsaved = YEARS.filter(year => !registrations.some(r => Number(r.year) === year));
+    const hasPick = unsaved.some(year => picks[year]);
+    save.disabled = !hasPick;
+    save.textContent = unsaved.length === 0 ? "Đã đăng ký đủ" : "Lưu đăng ký";
+    yearGrid.innerHTML = YEARS.map(year => {
+      const saved = registrations.find(r => Number(r.year) === year);
+      return `
+      <div class="card year-card">
+        <div class="card-header"><div class="card-title">Khối ${year}${year === (user.grade || 10) ? ' <span class="badge blue">Năm hiện tại</span>' : ""}</div>
+          <span class="badge ${saved ? "green" : "amber"}">${saved ? (saved.status === "confirmed" ? "Đã đăng ký" : "Chờ duyệt") : "Chưa đăng ký"}</span>
+        </div>
+        <div class="card-body">
+          ${sports.filter(sp => sp.status === "active" || sp.id === saved?.sportId).map(sp => {
+            const usedInOtherYear = YEARS.find(y => y !== year && picks[y] === sp.id);
+            const usedSaved = usedInOtherYear && registrations.some(r => Number(r.year) === usedInOtherYear && r.sportId === sp.id);
+            const isTaken = Boolean(usedInOtherYear);
+            const isDisabled = Boolean(saved) || isTaken;
+            let statusTag = "";
+            if (saved && saved.sportId === sp.id) {
+              statusTag = `<span class="opt-status badge gray">Đã lưu · Lớp Khối ${year}</span>`;
+            } else if (isTaken) {
+              statusTag = `<span class="opt-status badge amber">${usedSaved ? "Đã học" : "Đã chọn"} ở Khối ${usedInOtherYear}</span>`;
+            }
+            return `
+            <button type="button" class="sport-option ${picks[year] === sp.id ? "selected" : ""} ${isTaken ? "taken" : ""}" ${isDisabled ? "disabled" : ""} data-year="${year}" data-sport="${sp.id}">
+              <span class="opt-icon">${sp.icon}</span>
+              <span class="opt-name">${SC.esc(sp.name)}</span>
+              ${statusTag}
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("");
+
+    yearGrid.querySelectorAll(".sport-option:not(:disabled)").forEach(btn =>
+      btn.addEventListener("click", () => {
+        const y = Number(btn.dataset.year);
+        const spId = btn.dataset.sport;
+        picks[y] = picks[y] === spId ? null : spId;
+        renderYears();
+        updateProgress();
+      })
+    );
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const n = YEARS.filter(y => picks[y]).length;
+    document.getElementById("reg-count").textContent = n;
+    document.getElementById("reg-progress").style.width = (n / 3 * 100) + "%";
+  }
+
+  function renderHistory() {
+    SC.setStatus(historyBox, "loading");
+    SC.api.list("registrations", r => r.studentId === user.id).then(list => {
+      if (!list.length) { SC.setStatus(historyBox, "empty", "Bạn chưa có đăng ký nào được lưu."); return; }
+      SC.setStatus(historyBox, "ready");
+      const rows = YEARS.map(year => {
+        const r = list.find(x => x.year === year);
+        if (!r) return `<tr><td data-label="Năm học">Khối ${year}</td><td data-label="Môn" colspan="4" class="muted">Chưa đăng ký</td></tr>`;
+        const sp = sportById(r.sportId);
+        return `<tr>
+          <td data-label="Năm học">Khối ${year}</td>
+          <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+          <td data-label="Nhóm xếp lớp"><span class="badge blue">Khối ${year} · ${sp ? SC.esc(sp.name) : "—"}</span></td>
+          <td data-label="Trạng thái"><span class="badge ${r.status === "confirmed" ? "green" : "amber"}">${r.status === "confirmed" ? "Đã xác nhận" : "Chờ duyệt"}</span></td>
+          <td data-label="Cập nhật">${SC.esc(r.updatedAt)}</td>
+        </tr>`;
+      }).join("");
+      historyBox.innerHTML = `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Năm học</th><th>Môn</th><th>Nhóm xếp lớp (riêng khối)</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+    }).catch(err => SC.setStatus(historyBox, "error", err.message));
+  }
+
+
+  document.getElementById("save-btn").addEventListener("click", saveRegistration);
+
+  function saveRegistration() {
+    const toSave = {};
+    YEARS.forEach(year => { if (picks[year]) toSave[year] = picks[year]; });
+    if (!Object.keys(toSave).length) {
+      saveError.style.display = "block";
+      SC.toast("Vui lòng chọn ít nhất một môn để lưu.", "error");
+      return;
+    }
+    saveError.style.display = "none";
+
+    const btn = document.getElementById("save-btn");
+    btn.disabled = true;
+    btn.textContent = "Đang lưu...";
+
+    yearGrid.querySelectorAll("button").forEach(b => b.disabled = true);
+    SC.api.registerSubjects(user.id, toSave)
+      .then(results => {
+        registrations = results;
+        SC.toast("Lưu đăng ký thành công! 🎉", "success");
+        renderYears();
+        renderHistory();
+      })
+      .catch(err => { SC.toast(err.message, "error"); renderYears(); });
+  }
+</script>
+</body>
+</html>
