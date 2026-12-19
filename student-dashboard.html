@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard học sinh – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">👋 Xin chào, <span id="hello-name"></span>!</h1>
+    <p class="page-sub">Tổng quan luyện tập và đăng ký môn của bạn.</p>
+  </div>
+
+  <div id="stats-state"></div>
+  <div class="grid cols-4" id="stats-grid"></div>
+
+  <div class="grid cols-2 section" style="align-items:start">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Quãng chạy 6 tuần gần nhất</div>
+        <a class="btn ghost small" href="student-progress.html">Chi tiết</a></div>
+      <div class="card-body"><canvas id="chart-week" style="width:100%;height:280px"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗓️ Lịch tập tuần này</div>
+        <span class="badge blue" id="schedule-sport-badge"></span>
+      </div>
+      <ul class="list-clean" id="weekly-schedule" style="padding:6px 18px"></ul>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="flex-between mb-1" style="flex-wrap:wrap;gap:8px">
+      <h2 class="section-title" style="margin:0">🏅 Điểm kỹ thuật & nhận xét của giáo viên (qua video đã nộp)</h2>
+      <a class="btn ghost small" href="student-video-tasks.html">🎬 Xem nhiệm vụ & BXH Top 10</a>
+    </div>
+    <div class="card"><div id="scores-box"></div></div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">📚 Giáo án mới nhất</h2>
+    <div id="plans-state"></div>
+    <div class="grid cols-3" id="plans-grid"></div>
+  </section>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/modules/chart.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("student-dashboard.html");
+  const user = SC.session.requireRole("student");
+  document.getElementById("hello-name").textContent = user.name;
+
+  const statsState = document.getElementById("stats-state");
+  const statsGrid = document.getElementById("stats-grid");
+  const scheduleBadge = document.getElementById("schedule-sport-badge");
+  const weeklyScheduleEl = document.getElementById("weekly-schedule");
+  const scoresBox = document.getElementById("scores-box");
+  const plansState = document.getElementById("plans-state");
+  const plansGrid = document.getElementById("plans-grid");
+
+  const SPORT_SCHEDULES = {
+    sp1: [
+      { day: "Thứ 3", text: "🏃 Khởi động + di chuyển bước chân 4 góc sân" },
+      { day: "Thứ 5", text: "🏸 Kỹ thuật phát cầu cao sâu & đập cầu (Smash)" },
+      { day: "Thứ 7", text: "⚖️ Đấu tập đơn/đôi cùng khối & thả lỏng" }
+    ],
+    sp2: [
+      { day: "Thứ 3", text: "🏃 Khởi động + rê bóng đổi tay (Crossover)" },
+      { day: "Thứ 5", text: "🏀 Kỹ thuật ném rổ bật nhảy (Jump shot) & lên rổ" },
+      { day: "Thứ 7", text: "⚖️ Đấu tập 3v3 nửa sân cùng khối & giãn cơ" }
+    ],
+    sp3: [
+      { day: "Thứ 3", text: "🏃 Khởi động + đệm bóng bước 1 (Forearm pass)" },
+      { day: "Thứ 5", text: "🏐 Kỹ thuật chuyền nhị (Set) & chạy đà đập bóng" },
+      { day: "Thứ 7", text: "⚖️ Phối hợp đội hình cùng khối & thả lỏng" }
+    ],
+    sp4: [
+      { day: "Thứ 3", text: "🏃 Khởi động + bổ trợ bước chạy & xuất phát thấp" },
+      { day: "Thứ 5", text: "⚡ Chạy cự ly ngắn 100m & chạy đà nhảy xa" },
+      { day: "Thứ 7", text: "⚖️ Chạy bền nâng thể lực chung & giãn cơ" }
+    ]
+  };
+
+  function renderWeeklySchedule(sport, currentYear) {
+    if (!sport) {
+      scheduleBadge.textContent = "Chưa có môn";
+      weeklyScheduleEl.innerHTML = `<li style="justify-content:center;padding:18px 0">
+        <span class="muted">Bạn chưa đăng ký môn cho khối ${currentYear}. <a href="student-registration.html" style="text-decoration:underline;font-weight:600">Đăng ký ngay</a></span>
+      </li>`;
+      return;
+    }
+    scheduleBadge.textContent = `${sport.icon} ${sport.name} · Khối ${currentYear}`;
+    const sessions = SPORT_SCHEDULES[sport.id] || [
+      { day: "Thứ 3", text: `🏃 Khởi động + bổ trợ thể lực môn ${sport.name}` },
+      { day: "Thứ 5", text: `${sport.icon} Thực hành kỹ thuật chuyên môn ${sport.name}` },
+      { day: "Thứ 7", text: `⚖️ Thi đấu tập cùng khối ${currentYear} & thả lỏng` }
+    ];
+    weeklyScheduleEl.innerHTML = sessions.map(item =>
+      `<li><span>${SC.esc(item.text)}</span><span class="badge blue">${SC.esc(item.day)}</span></li>`
+    ).join("");
+  }
+
+  const WEEK_MS = 7 * 24 * 3600 * 1000;
+  function weekKey(dstr) {
+    const d = new Date(dstr);
+    const monday = new Date(d);
+    monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return monday.toISOString().slice(0, 10);
+  }
+
+  function scoreBadgeClass(score) {
+    if (score >= 8) return "green";
+    if (score >= 6.5) return "blue";
+    if (score >= 5) return "amber";
+    return "red";
+  }
+
+  function loadDashboard() {
+    SC.setStatus(statsState, "loading");
+    SC.setStatus(scoresBox, "loading");
+    Promise.all([
+      SC.api.list("registrations", r => r.studentId === user.id),
+      SC.api.list("trainingLogs", t => t.studentId === user.id),
+      SC.api.list("videoSubmissions", s => s.studentId === user.id && s.status === "graded" && typeof s.score === "number"),
+      SC.api.list("videoTasks"),
+      SC.api.list("sports"),
+      SC.api.list("users")
+    ]).then(([regs, logs, scores, videoTasks, sports, users]) => {
+      SC.setStatus(statsState, "ready");
+
+      const currentYear = user.grade || 10;
+      const currentReg = regs.find(r => r.year === currentYear);
+      const sport = sports.find(s => s.id === (currentReg && currentReg.sportId));
+
+      const totalKm = logs.reduce((sum, l) => sum + (l.distanceKm || 0), 0);
+      const totalMin = logs.reduce((sum, l) => sum + (l.minutes || 0), 0);
+      const avgScore = scores.length ? (scores.reduce((s, x) => s + x.score, 0) / scores.length).toFixed(1) : "—";
+
+      statsGrid.innerHTML = `
+        <div class="card"><div class="card-body stat-card">
+          <div class="stat-value">${sport ? sport.icon + " " + SC.esc(sport.name) : "❓"}</div>
+          <div class="stat-label">Môn khối ${currentYear}</div>
+          <div class="stat-extra">${currentReg ? "Đã xác nhận ✓" : "<a href='student-registration.html'>Chưa đăng ký – đăng ký ngay</a>"}</div>
+        </div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${totalKm.toFixed(1)}</div><div class="stat-label">Tổng quãng chạy (km)</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${totalMin}</div><div class="stat-label">Tổng phút luyện tập</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${avgScore}</div><div class="stat-label">Điểm kỹ thuật TB</div></div></div>`;
+
+      renderWeeklySchedule(sport, currentYear);
+
+      // Bảng điểm kỹ thuật & nhận xét của giáo viên (từ các video thực hành đã chấm)
+      const sortedScores = [...scores].sort((a, b) => (b.gradedAt || "").localeCompare(a.gradedAt || ""));
+      if (!sortedScores.length) {
+        SC.setStatus(scoresBox, "empty", "Chưa có video thực hành nào được giáo viên chấm điểm.");
+      } else {
+        SC.setStatus(scoresBox, "ready");
+        scoresBox.innerHTML = `<div class="table-wrap"><table class="responsive-cards">
+          <thead><tr><th>Môn</th><th>Nhiệm vụ / Kỹ năng</th><th>Video đã nộp</th><th>Điểm</th><th>Nhận xét của giáo viên</th><th>Giáo viên</th><th>Ngày chấm</th></tr></thead>
+          <tbody>` + sortedScores.map(s => {
+            const tk = videoTasks.find(t => t.id === s.taskId);
+            const sp = tk && sports.find(x => x.id === tk.sportId);
+            const teacher = users.find(u => u.id === s.teacherId);
+            return `<tr>
+              <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+              <td data-label="Nhiệm vụ / Kỹ năng"><strong>${tk ? SC.esc(tk.title) : "Video thực hành"}</strong></td>
+              <td data-label="Video đã nộp"><span class="muted">🎬 ${SC.esc(s.videoName || "video.mp4")}</span></td>
+              <td data-label="Điểm"><span class="badge ${scoreBadgeClass(s.score)}"><strong>${Number(s.score).toFixed(1)}</strong></span></td>
+              <td data-label="Nhận xét">${s.comment ? SC.esc(s.comment) : '<span class="muted">—</span>'}</td>
+              <td data-label="Giáo viên">${teacher ? SC.esc(teacher.name) : '<span class="muted">—</span>'}</td>
+              <td data-label="Ngày chấm">${s.gradedAt ? SC.esc(s.gradedAt) : '<span class="muted">—</span>'}</td>
+            </tr>`;
+          }).join("") + `</tbody></table></div>`;
+      }
+
+      // 6 tuần gần nhất – trục hoành hiển thị theo từng tuần (Tuần 1, Tuần 2, ...)
+      const byWeek = {};
+      logs.forEach(l => {
+        const k = weekKey(l.date);
+        byWeek[k] = (byWeek[k] || 0) + (l.distanceKm || 0);
+      });
+      const allWeeks = Object.keys(byWeek).sort();
+      if (allWeeks.length) {
+        const firstMs = new Date(allWeeks[0]).getTime();
+        const recentWeeks = allWeeks.slice(-6);
+        SC.drawChart(document.getElementById("chart-week"), {
+          type: "line",
+          labels: recentWeeks.map(w => "Tuần " + (Math.round((new Date(w).getTime() - firstMs) / WEEK_MS) + 1)),
+          series: [{ label: "Quãng chạy (km)", data: recentWeeks.map(w => Math.round(byWeek[w] * 10) / 10), color: "#1d8a4e" }],
+          unit: "km"
+        });
+      }
+
+      // giáo án chỉ theo môn đã đăng ký cho năm hiện tại
+      if (!currentReg) {
+        SC.setStatus(plansState, "empty", `Bạn chưa đăng ký môn cho khối ${currentYear}.`);
+        const btn = document.createElement("div");
+        btn.style.cssText = "text-align:center;margin-top:12px";
+        btn.innerHTML = '<a class="btn primary" href="student-registration.html">📝 Đăng ký môn ngay</a>';
+        plansState.appendChild(btn);
+        return;
+      }
+      SC.setStatus(plansState, "loading");
+      SC.api.list("lessonPlans", p => p.status === "published" && p.sportId === currentReg.sportId)
+        .then(plans => {
+          const latest = plans.sort((a, b) => b.week - a.week).slice(0, 3);
+          if (!latest.length) { SC.setStatus(plansState, "empty", "Chưa có giáo án nào cho môn của bạn."); return; }
+          SC.setStatus(plansState, "ready");
+          plansGrid.innerHTML = latest.map(p => {
+            const sp = sports.find(s => s.id === p.sportId);
+            return `<div class="card"><div class="card-body">
+              <span class="badge blue">${sp ? sp.icon + " " + SC.esc(sp.name) : ""}</span>
+              <span class="badge gray">Tuần ${p.week} · ${SC.esc(p.class)}</span>
+              <h4 class="mt-1">${SC.esc(p.title)}</h4>
+              <a class="btn primary small mt-1" href="student-lesson-view.html?plan=${p.id}">Học ngay →</a>
+            </div></div>`;
+          }).join("");
+        }).catch(err => SC.setStatus(plansState, "error", err.message));
+    }).catch(err => {
+      SC.setStatus(statsState, "error", err.message);
+      SC.setStatus(scoresBox, "error", err.message);
+    });
+  }
+
+  window.addEventListener("storage", e => {
+    if (e.key === "sportcoach_db_v2") loadDashboard();
+  });
+
+  loadDashboard();
+</script>
+</body>
+</html>
