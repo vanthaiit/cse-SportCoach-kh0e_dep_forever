@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Học giáo án & video động tác – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .flashcard-wrap { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 760px) { .flashcard-wrap { grid-template-columns: 1fr; } }
+  .quiz-q { margin-bottom: 14px; }
+  .quiz-opt { display: block; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; margin-top: 6px; cursor: pointer; }
+  .quiz-opt:hover { background: var(--surface-2); }
+  .quiz-opt.right { border-color: var(--ok); background: var(--primary-soft); font-weight: 700; }
+  .quiz-opt.wrong { border-color: var(--danger); background: var(--danger-soft); }
+  .court-tip { color: var(--text-2); font-size: .88rem; }
+  .lesson-doc h4 { margin: 14px 0 6px; color: var(--primary-600); }
+  .lesson-doc ul { padding-left: 20px; }
+  .lesson-doc li { margin: 4px 0; }
+  .lesson-doc p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">📚 Học giáo án & video động tác</h1>
+    <p class="page-sub">Xem video kỹ thuật từng bước, sơ đồ sân tập tương tác và tự kiểm tra bằng flashcard.</p>
+  </div>
+
+  <div class="card mb-2"><div class="card-body filter-bar">
+    <div class="form-group">
+      <label for="lesson-select">Giáo án</label>
+      <select id="lesson-select"></select>
+    </div>
+    <span class="badge green" id="reg-sport-badge" style="align-self:flex-end;margin-bottom:4px"></span>
+  </div></div>
+
+  <div id="lesson-state"></div>
+  <div id="lesson-box" class="hidden"></div>
+
+  <div id="doc-section" class="section hidden">
+    <h2 class="section-title">📄 Đọc giáo án chi tiết</h2>
+    <div class="card"><div class="card-body lesson-doc" id="doc-box"></div></div>
+  </div>
+
+  <div id="video-section" class="section hidden">
+    <h2 class="section-title">🎬 Video động tác kỹ thuật (xem từng bước)</h2>
+    <div id="player-box"></div>
+  </div>
+
+  <div id="court-section" class="section hidden">
+    <h2 class="section-title">🗺️ Sơ đồ sân tập tương tác</h2>
+    <div class="card"><div class="card-body">
+      <div class="court-diagram" id="court-box"></div>
+      <p class="court-tip mt-1">💡 Di chuột (hoặc chạm) vào <strong>vị trí đứng</strong>, <strong>đường chạy</strong> hoặc <strong>khu vực kỹ thuật</strong> trên sơ đồ để xem tooltip động tác và luồng vận động.</p>
+    </div></div>
+  </div>
+
+  <div id="flash-section" class="section hidden">
+    <h2 class="section-title">🃏 Luyện tập nhanh – Flashcard kỹ thuật</h2>
+    <div class="flashcard-wrap" id="flashcards"></div>
+  </div>
+
+  <div id="quiz-section" class="section hidden">
+    <h2 class="section-title">❓ Trắc nghiệm nhanh động tác</h2>
+    <div class="card"><div class="card-body">
+      <form id="quiz-form"></form>
+      <div class="flex mt-2">
+        <button class="btn primary" id="quiz-submit">Kiểm tra</button>
+        <span id="quiz-result" class="badge gray">Chưa làm</span>
+      </div>
+    </div></div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/modules/courts.js"></script>
+<script src="js/modules/move-player.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("student-lesson-view.html");
+  const user = SC.session.requireRole("student");
+  const lessonState = document.getElementById("lesson-state");
+  const lessonBox = document.getElementById("lesson-box");
+  const lessonSel = document.getElementById("lesson-select");
+  const planParam = new URLSearchParams(location.search).get("plan");
+
+  const FLASH = {
+    sp1: [
+      ["Điểm chạm cầu khi đập cầu nằm ở đâu?", "Ở điểm cao nhất trước mặt, tay duỗi thẳng, gập cổ tay vợt mạnh."],
+      ["Cách cầm vợt phổ biến nhất là gì?", "Cầm kiểu cạnh tay cầm (forehand grip) – nắm như bắt tay, ngón trỏ cao hơn."],
+      ["Khi phát cầu, chân nào đặt trước?", "Chân trái trước (với thuận tay phải), cầu thả ngang tầm ngực."],
+    ],
+    sp2: [
+      ["Ném rổ bật nhảy – thả bóng ở thời điểm nào?", "Ở điểm cao nhất của cú bật nhảy, dùng cử động gập cổ tay."],
+      ["Rê bóng tốt cần tư thế gì?", "Trọng tâm thấp, gối khuỵu, mắt quan sát, bóng không cao hơn hông."],
+      ["Khi crossover, bước chân nào để tăng tốc?", "Bước chéo về phía tay mới tiếp bóng, hạ vai và tăng tốc ngay."],
+    ],
+    sp3: [
+      ["Chuyền bóng nhị dùng những bộ phận nào?", "10 đầu ngón tay, tay tạo hình vòm trên trán, đẩy bóng bằng duỗi người."],
+      ["Chạy đà đập bóng gồm mấy bước?", "3 bước: trái – phải – trái (với thuận tay phải), hợp nhịp bật nhảy."],
+      ["Khi phát bóng dưới tay, bóng phải bay thế nào?", "Bay vòng cung qua lưới về sâu sân đối phương."],
+    ],
+    sp4: [
+      ["Chạy cự ly ngắn tiếp đất bằng phần nào của bàn chân?", "Nửa trước bàn chân, dưới trọng tâm cơ thể."],
+      ["Đạp sau trong chạy nước rút là gì?", "Duỗi mạnh chân sau đẩy người về trước, tạo bước dài và nhanh."],
+      ["Nhảy xa – tư thế chuẩn bị rơi là gì?", "Đưa hai chân ra trước, gập bụng, hạ trọng tâm khi tiếp đất."],
+    ]
+  };
+
+  const QUIZ = {
+    sp1: [
+      { q: "Khi đập cầu (smash), cơ thể nên ở tư thế nào?", opts: ["Ngả người ra sau", "Nghiêng tới trước, điểm chạm cao nhất", "Ngồi thấp xuống"], right: 1 },
+      { q: "Phát cầu cao sâu giúp điều gì?", opts: ["Đoạt điểm ngay", "Kéo đối thủ ra cuối sân", "Tăng tốc trận đấu"], right: 1 }
+    ],
+    sp2: [
+      { q: "Jump shot – bóng được thả khi nào?", opts: ["Ngay khi nhấc chân", "Ở điểm cao nhất của cú nhảy", "Khi tiếp đất"], right: 1 },
+      { q: "Crossover là động tác gì?", opts: ["Ném rổ xa", "Đổi tay rê bóng qua trước thân", "Phản công nhanh"], right: 1 }
+    ],
+    sp3: [
+      { q: "Đập bóng chuyền (spike) bắt đầu bằng?", opts: ["Bật nhảy tại chỗ", "Chạy đà 3 bước", "Tung bóng lên cao"], right: 1 },
+      { q: "Chuyền nhị dùng bao nhiêu đầu ngón tay chạm bóng?", opts: ["6", "8", "10"], right: 2 }
+    ],
+    sp4: [
+      { q: "Kỹ thuật chạy 100m chú trọng nhất điều gì?", opts: ["Đạp sau mạnh, vung tay nhịp nhàng", "Chuộng bước dài nhất có thể", "Ngẩng đầu cao"], right: 0 },
+      { q: "Nhảy xa – cú bật nhảy thực hiện tại?", opts: ["Vạch 5m trước ván", "Ván nhảy (take-off board)", "Trong hố cát"], right: 1 }
+    ]
+  };
+
+  function renderLessonDoc(text) {
+    const blocks = (text || "").split(/\n{2,}/);
+    return blocks.map(block => {
+      const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return "";
+      if (lines.every(l => l.startsWith("- "))) {
+        return "<ul>" + lines.map(l => `<li>${SC.esc(l.slice(2))}</li>`).join("") + "</ul>";
+      }
+      const heading = /^#{1,3}\s/.test(lines[0]) ? lines[0].replace(/^#{1,3}\s/, "") : null;
+      if (heading) {
+        const rest = lines.slice(1).map(SC.esc).join("<br>");
+        return `<h4>${SC.esc(heading)}</h4>${rest ? `<p>${rest}</p>` : ""}`;
+      }
+      return `<p>${lines.map(SC.esc).join("<br>")}</p>`;
+    }).join("");
+  }
+
+  SC.setStatus(lessonState, "loading");
+  Promise.all([
+    SC.api.list("lessonPlans", p => p.status === "published"),
+    SC.api.list("registrations", r => r.studentId === user.id),
+    SC.api.list("sports")
+  ]).then(([plans, regs, sports]) => {
+    const currentYear = user.grade || 10;
+    const reg = regs.find(r => r.year === currentYear);
+    const regSport = reg && sports.find(s => s.id === reg.sportId);
+
+    if (!reg || !regSport) {
+      SC.setStatus(lessonState, "empty",
+        `Bạn chưa đăng ký môn cho khối ${currentYear}. Hãy đăng ký môn để xem giáo án và tài liệu phù hợp.`);
+      const btn = document.createElement("div");
+      btn.style.cssText = "text-align:center;margin-top:12px";
+      btn.innerHTML = '<a class="btn primary" href="student-registration.html">📝 Đăng ký môn ngay</a>';
+      lessonState.appendChild(btn);
+      return;
+    }
+
+    // Chỉ hiển thị giáo án của môn đã đăng ký cho năm hiện tại.
+    const ordered = plans.filter(p => p.sportId === reg.sportId).sort((a, b) => a.week - b.week);
+    if (!ordered.length) { SC.setStatus(lessonState, "empty", `Chưa có giáo án nào được xuất bản cho môn ${regSport.name}.`); return; }
+    SC.setStatus(lessonState, "ready");
+    const sportBadge = document.getElementById("reg-sport-badge");
+    if (sportBadge) sportBadge.textContent = `${regSport.icon} Đang học: ${regSport.name} (khối ${currentYear})`;
+    lessonSel.innerHTML = ordered.map(p => `<option value="${p.id}">${SC.esc(p.title)}</option>`).join("");
+    if (planParam && ordered.some(p => p.id === planParam)) lessonSel.value = planParam;
+    lessonSel.addEventListener("change", showLesson);
+    showLesson();
+  }).catch(err => SC.setStatus(lessonState, "error", err.message));
+
+
+  function showLesson() {
+    SC.setStatus(lessonState, "loading");
+    ["lesson-box", "doc-section", "video-section", "court-section", "flash-section", "quiz-section"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    Promise.all([
+      SC.api.get("lessonPlans", lessonSel.value),
+      SC.api.list("sports"),
+      SC.api.list("moves")
+    ]).then(([plan, sports, moves]) => {
+      if (!plan) { SC.setStatus(lessonState, "empty", "Không tìm thấy giáo án."); return; }
+      SC.setStatus(lessonState, "ready");
+      const sport = sports.find(s => s.id === plan.sportId);
+      const move = plan.videoId ? moves.find(m => m.id === plan.videoId && m.status === "active") : null;
+
+      lessonBox.classList.remove("hidden");
+      lessonBox.innerHTML = `<div class="card"><div class="card-header">
+          <div><span class="badge blue">${sport ? sport.icon + " " + SC.esc(sport.name) : ""}</span>
+          <span class="badge gray">Tuần ${plan.week} · ${SC.esc(plan.class)}</span>
+          <div class="card-title mt-1">${SC.esc(plan.title)}</div></div>
+        </div><div class="card-body">
+          <p><strong>🎯 Mục tiêu:</strong> ${SC.esc(plan.objectives)}</p>
+          <p class="mt-1"><strong>⏱️ Nội dung phân bổ thời gian:</strong> ${SC.esc(plan.content)}</p>
+          <p class="mt-1"><strong>🗺️ Ghi chú sơ đồ sân:</strong> ${SC.esc(plan.courtNote)}</p>
+        </div></div>`;
+
+      // Tài liệu giáo án chi tiết
+      const docSection = document.getElementById("doc-section");
+      const docBox = document.getElementById("doc-box");
+      if (plan.document) {
+        docSection.classList.remove("hidden");
+        docBox.innerHTML = renderLessonDoc(plan.document);
+      }
+
+      // Video động tác
+      if (move) {
+        document.getElementById("video-section").classList.remove("hidden");
+        SC.createMovePlayer(document.getElementById("player-box"), move, { autoplay: false, loop: true });
+      } else {
+        document.getElementById("video-section").classList.remove("hidden");
+        document.getElementById("player-box").innerHTML = `<div class="state"><div class="state-icon">🎬</div><p>Giáo án này chưa gắn video động tác.</p></div>`;
+      }
+
+      // Sơ đồ sân
+      document.getElementById("court-section").classList.remove("hidden");
+      SC.showCourt(document.getElementById("court-box"), plan.sportId, { courtData: plan.courtData });
+
+      // Flashcards
+      const cards = FLASH[plan.sportId] || FLASH.sp1;
+      document.getElementById("flash-section").classList.remove("hidden");
+      document.getElementById("flashcards").innerHTML = cards.map(([q, a], i) => `
+        <div class="flashcard" data-i="${i}" tabindex="0" role="button" aria-label="Flashcard ${i + 1}: bấm để lật">
+          <div class="flashcard-inner">
+            <div class="flashcard-face"><div class="fc-icon">❓</div><strong>${SC.esc(q)}</strong><span class="hint mt-1">Bấm để xem đáp án</span></div>
+            <div class="flashcard-face back"><div class="fc-icon">💡</div>${SC.esc(a)}</div>
+          </div>
+        </div>`).join("");
+      document.querySelectorAll(".flashcard").forEach(fc =>
+        fc.addEventListener("click", () => fc.classList.toggle("flipped"))
+      );
+
+      // Quiz
+      const quiz = QUIZ[plan.sportId] || QUIZ.sp1;
+      document.getElementById("quiz-section").classList.remove("hidden");
+      const form = document.getElementById("quiz-form");
+      form.innerHTML = quiz.map((item, qi) => `
+        <div class="quiz-q"><strong>${qi + 1}. ${SC.esc(item.q)}</strong>
+          ${item.opts.map((o, oi) => `<label class="quiz-opt"><input type="radio" name="q${qi}" value="${oi}"> ${SC.esc(o)}</label>`).join("")}
+        </div>`).join("");
+      const resultEl = document.getElementById("quiz-result");
+      resultEl.className = "badge gray";
+      resultEl.textContent = "Chưa làm";
+      document.getElementById("quiz-submit").onclick = () => {
+        let right = 0, answered = 0;
+        quiz.forEach((item, qi) => {
+          const chosen = form.querySelector(`input[name="q${qi}"]:checked`);
+          const labels = form.querySelectorAll(`input[name="q${qi}"]`);
+          labels.forEach(inp => {
+            const lab = inp.closest(".quiz-opt");
+            lab.classList.remove("right", "wrong");
+            if (Number(inp.value) === item.right) lab.classList.add("right");
+          });
+          if (chosen) {
+            answered++;
+            if (Number(chosen.value) === item.right) right++;
+            else chosen.closest(".quiz-opt").classList.add("wrong");
+          }
+        });
+        if (answered < quiz.length) {
+          resultEl.className = "badge amber";
+          resultEl.textContent = "Còn câu chưa trả lời!";
+          SC.toast("Hãy trả lời hết các câu hỏi nhé.", "info");
+        } else {
+          resultEl.className = right === quiz.length ? "badge green" : "badge red";
+          resultEl.textContent = `Kết quả: ${right}/${quiz.length} đúng`;
+          SC.toast(`Bạn trả lời đúng ${right}/${quiz.length} câu!`, right === quiz.length ? "success" : "info");
+        }
+      };
+    }).catch(err => SC.setStatus(lessonState, "error", err.message));
+  }
+</script>
+</body>
+</html>
