@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giải đấu & bảng thành tích – SportCoach</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
+    <style>
+      .standings-row-1 {
+        background: var(--primary-soft);
+        font-weight: 700;
+      }
+      .tn-grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(2, 1fr);
+        align-items: start;
+      }
+      .st-row {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(
+            100px,
+            1fr
+          ) auto;
+        gap: 12px;
+        align-items: end;
+      }
+      .st-row .form-group {
+        margin: 0;
+      }
+      @media (max-width: 760px) {
+        .tn-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 520px) {
+        .st-row {
+          grid-template-columns: 1fr 1fr;
+        }
+        .st-row .form-group:first-child,
+        .st-row .btn {
+          grid-column: 1 / -1;
+        }
+        .st-row .btn {
+          justify-self: end;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head flex-between">
+        <div>
+          <h1 class="page-title">🏆 Giải đấu & bảng thành tích</h1>
+          <p class="page-sub">
+            Tổ chức thi đấu trong lớp và công bố bảng xếp hạng.
+          </p>
+        </div>
+        <div class="flex">
+          <button class="btn primary" id="btn-new">➕ Tạo giải đấu</button>
+        </div>
+      </div>
+
+      <div class="filter-bar mb-2">
+        <div class="form-group">
+          <label for="f-sport">Môn</label
+          ><select id="f-sport">
+            <option value="">Tất cả môn</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-status">Trạng thái</label
+          ><select id="f-status">
+            <option value="">Tất cả</option>
+            <option value="upcoming">Sắp diễn ra</option>
+            <option value="ongoing">Đang thi đấu</option>
+            <option value="finished">Đã kết thúc</option>
+            <option value="cancelled">Đã hủy</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tn-state"></div>
+      <div class="tn-grid" id="tn-grid"></div>
+    </main>
+
+    <!-- Modal giải -->
+    <div class="modal-overlay" id="tn-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <strong id="tm-title">Tạo giải đấu mới</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <form id="tn-form" novalidate>
+            <div class="form-group">
+              <label for="tf-name"
+                >Tên giải * <span class="muted">(≥5 ký tự)</span></label
+              >
+              <input
+                type="text"
+                id="tf-name"
+                placeholder="Giải cầu lông khối 10"
+              />
+              <div class="error-text">Tên giải cần ít nhất 5 ký tự.</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tf-sport">Môn *</label>
+                <select id="tf-sport"></select>
+                <div class="error-text">Vui lòng chọn môn.</div>
+              </div>
+              <div class="form-group">
+                <label for="tf-class">Lớp *</label>
+                <select id="tf-class">
+                  <option>10A1</option>
+                  <option>10A2</option>
+                  <option>11A2</option>
+                  <option>12A1</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tf-date">Ngày thi đấu *</label>
+                <input type="date" id="tf-date" />
+                <div class="error-text">Vui lòng chọn ngày.</div>
+              </div>
+              <div class="form-group">
+                <label for="tf-format">Thể thức *</label>
+                <select id="tf-format">
+                  <option>Loại trực tiếp</option>
+                  <option>Vòng tròn tính điểm</option>
+                  <option>Chia bảng</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="tf-status">Trạng thái *</label>
+              <select id="tf-status">
+                <option value="upcoming">Sắp diễn ra</option>
+                <option value="ongoing">Đang thi đấu</option>
+                <option value="finished">Đã kết thúc</option>
+                <option value="cancelled">Đã hủy</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="tf-save">Lưu giải</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal standings -->
+    <div class="modal-overlay" id="st-modal">
+      <div class="modal" style="max-width: 560px">
+        <div class="modal-header">
+          <strong>Bảng thành tích</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="hint mb-1" id="st-hint">
+            Điểm số 0–99 · Hiệu số dạng <span class="kbd">+12</span> /
+            <span class="kbd">-8</span> / <span class="kbd">0</span>. Xếp hạng
+            tự động theo điểm giảm dần (tối đa 8 đội).
+          </p>
+          <div id="st-rows"></div>
+          <button class="btn ghost small mt-1" id="st-add">➕ Thêm đội</button>
+          <div class="error-text mt-1" id="st-error">
+            Tên đội cần ≥3 ký tự; điểm 0–99; hiệu số dạng +12/-8/0.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="st-save">Lưu bảng xếp hạng</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("teacher-tournament.html");
+      SC.session.requireRole("teacher");
+
+      const gridEl = document.getElementById("tn-grid");
+      const gridState = document.getElementById("tn-state");
+      const tnModal = document.getElementById("tn-modal");
+      const stModal = document.getElementById("st-modal");
+      let sports = [],
+        editingId = null,
+        editingStandingsId = null;
+
+      [tnModal, stModal].forEach((m) => {
+        m.querySelectorAll("[data-close]").forEach((b) =>
+          b.addEventListener("click", () => m.classList.remove("open")),
+        );
+        m.addEventListener("click", (e) => {
+          if (e.target === m) m.classList.remove("open");
+        });
+      });
+
+      function init() {
+        SC.api.list("sports").then((sp) => {
+          sports = sp;
+          document.getElementById("f-sport").innerHTML =
+            `<option value="">Tất cả môn</option>` +
+            sp
+              .map(
+                (s) =>
+                  `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+              )
+              .join("");
+          document.getElementById("tf-sport").innerHTML =
+            `<option value="">— Chọn môn —</option>` +
+            sp
+              .filter((s) => s.status === "active")
+              .map(
+                (s) =>
+                  `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+              )
+              .join("");
+          ["f-sport", "f-status"].forEach((id) =>
+            document.getElementById(id).addEventListener("change", load),
+          );
+          load();
+        });
+      }
+
+      const ST_BADGE = {
+        upcoming: ["blue", "Sắp diễn ra"],
+        ongoing: ["amber", "Đang thi đấu"],
+        finished: ["green", "Đã kết thúc"],
+        cancelled: ["red", "Đã hủy"],
+      };
+
+      function load() {
+        SC.setStatus(gridState, "loading");
+        SC.api
+          .list("tournaments")
+          .then((all) => {
+            const fs = document.getElementById("f-sport").value;
+            const fst = document.getElementById("f-status").value;
+            const rows = all.filter(
+              (t) => (!fs || t.sportId === fs) && (!fst || t.status === fst),
+            );
+            if (!rows.length) {
+              SC.setStatus(gridState, "empty", "Chưa có giải đấu nào phù hợp.");
+              gridEl.innerHTML = "";
+              return;
+            }
+            SC.setStatus(gridState, "ready");
+            gridEl.innerHTML = rows
+              .map((t) => {
+                const sp = sports.find((s) => s.id === t.sportId);
+                const [cls, label] = ST_BADGE[t.status] || ["gray", t.status];
+                let standingsHtml = "";
+                if (t.status === "finished") {
+                  standingsHtml =
+                    t.standings && t.standings.length
+                      ? `<div class="table-wrap mt-2"><table class="responsive-cards"><thead><tr><th>Hạng</th><th>Đội</th><th>Điểm</th><th>Hiệu số</th></tr></thead><tbody>` +
+                        t.standings
+                          .slice()
+                          .sort((a, b) => a.rank - b.rank)
+                          .map(
+                            (
+                              row,
+                            ) => `<tr class="${row.rank === 1 ? "standings-row-1" : ""}">
+              <td data-label="Hạng">${row.rank === 1 ? "🥇 " : row.rank === 2 ? "🥈 " : row.rank === 3 ? "🥉 " : ""}${row.rank}</td>
+              <td data-label="Đội">${SC.esc(row.team)}</td>
+            <td data-label="Điểm">${row.points}</td><td data-label="Hiệu số">${SC.esc(row.diff)}</td></tr>`,
+                          )
+                          .join("") +
+                        `</tbody></table></div>`
+                      : `<div class="notice mt-2">Chưa có bảng thành tích cho giải này.</div>`;
+                }
+                return `<div class="card" style="${t.status === "cancelled" ? "opacity:.6" : ""}">
+          <div class="card-header"><div>
+            <div class="card-title">${SC.esc(t.name)}</div>
+            <span class="badge blue">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</span>
+            <span class="badge gray">${SC.esc(t.class)}</span>
+          </div><span class="badge ${cls}">${label}</span></div>
+          <div class="card-body">
+            <p class="small">📅 ${SC.esc(t.date)} · 🎯 ${SC.esc(t.format)}</p>
+            ${standingsHtml}
+            <div class="flex mt-2" style="flex-wrap:wrap">
+              <button class="btn ghost small" data-edit="${t.id}">✏️ Sửa</button>
+              <button class="btn ghost small" data-standings="${t.id}">🏅 Cập nhật bảng thành tích</button>
+              ${t.status !== "cancelled" ? `<button class="btn danger small" data-cancel="${t.id}">🚫 Hủy giải</button>` : ""}
+            </div>
+          </div></div>`;
+              })
+              .join("");
+
+            gridEl
+              .querySelectorAll("[data-edit]")
+              .forEach((b) =>
+                b.addEventListener("click", () => startEdit(b.dataset.edit)),
+              );
+            gridEl.querySelectorAll("[data-cancel]").forEach((b) =>
+              b.addEventListener("click", () => {
+                if (confirm("Hủy giải đấu này?")) {
+                  SC.api
+                    .update("tournaments", b.dataset.cancel, {
+                      status: "cancelled",
+                    })
+                    .then(() => {
+                      SC.toast("Đã hủy giải.", "success");
+                      load();
+                    })
+                    .catch((err) => SC.toast(err.message, "error"));
+                }
+              }),
+            );
+            gridEl
+              .querySelectorAll("[data-standings]")
+              .forEach((b) =>
+                b.addEventListener("click", () =>
+                  openStandings(b.dataset.standings),
+                ),
+              );
+          })
+          .catch((err) => SC.setStatus(gridState, "error", err.message));
+      }
+
+      // ----- form giải -----
+      function setInvalid(el, bad) {
+        el.closest(".form-group").classList.toggle("invalid", bad);
+        return !bad;
+      }
+
+      document.getElementById("btn-new").addEventListener("click", () => {
+        editingId = null;
+        document.getElementById("tn-form").reset();
+        document.getElementById("tm-title").textContent = "Tạo giải đấu mới";
+        tnModal.classList.add("open");
+      });
+
+      function startEdit(id) {
+        SC.api.get("tournaments", id).then((t) => {
+          editingId = id;
+          document.getElementById("tf-name").value = t.name;
+          document.getElementById("tf-sport").value = t.sportId;
+          document.getElementById("tf-class").value = t.class;
+          document.getElementById("tf-date").value = t.date;
+          document.getElementById("tf-format").value = t.format;
+          document.getElementById("tf-status").value = t.status;
+          document.getElementById("tm-title").textContent = "Sửa giải đấu";
+          tnModal.classList.add("open");
+        });
+      }
+
+      document.getElementById("tf-save").addEventListener("click", () => {
+        const name = document.getElementById("tf-name").value.trim();
+        const date = document.getElementById("tf-date").value;
+        let ok = true;
+        ok =
+          setInvalid(document.getElementById("tf-name"), name.length < 5) && ok;
+        ok =
+          setInvalid(
+            document.getElementById("tf-sport"),
+            !document.getElementById("tf-sport").value,
+          ) && ok;
+        ok = setInvalid(document.getElementById("tf-date"), !date) && ok;
+        if (!ok) {
+          SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error");
+          return;
+        }
+
+        const data = {
+          name,
+          sportId: document.getElementById("tf-sport").value,
+          class: document.getElementById("tf-class").value,
+          date,
+          format: document.getElementById("tf-format").value,
+          status: document.getElementById("tf-status").value,
+        };
+        const task = editingId
+          ? SC.api.update("tournaments", editingId, data)
+          : SC.api.create("tournaments", { ...data, standings: [] });
+        task
+          .then(() => {
+            SC.toast(
+              editingId ? "Đã cập nhật giải đấu!" : "Đã tạo giải mới!",
+              "success",
+            );
+            tnModal.classList.remove("open");
+            load();
+          })
+          .catch((err) => SC.toast(err.message, "error"))
+          .finally(() => {});
+      });
+
+      // ----- standings -----
+      function openStandings(id) {
+        editingStandingsId = id;
+        SC.api.get("tournaments", id).then((t) => {
+          const rows =
+            t.standings && t.standings.length
+              ? t.standings
+                  .slice()
+                  .sort((a, b) => a.rank - b.rank)
+                  .slice(0, 8)
+              : [{ team: "", points: 0, diff: "0" }];
+          document.getElementById("st-hint").innerHTML =
+            `Điểm số 0–99 · Hiệu số dạng <span class="kbd">+12</span> / <span class="kbd">-8</span> / <span class="kbd">0</span>. Xếp hạng tự động theo điểm giảm dần (tối đa 8 đội).`;
+          document.getElementById("st-error").textContent =
+            "Tên đội cần ≥3 ký tự; điểm 0–99; hiệu số dạng +12/-8/0.";
+          document.getElementById("st-error").style.display = "none";
+          renderStandRows(rows);
+          stModal.classList.add("open");
+        });
+      }
+      function renderStandRows(rows) {
+        document.getElementById("st-rows").innerHTML = rows
+          .map(
+            (r, i) => `
+      <div class="st-row mb-1">
+        <div class="form-group"><label for="st-team-${i}">Đội ${i + 1}</label><input id="st-team-${i}" type="text" placeholder="Tên đội" data-st-team="${i}" value="${SC.esc(r.team)}"></div>
+        <div class="form-group"><label for="st-points-${i}">Điểm</label><input id="st-points-${i}" type="number" min="0" max="99" data-st-points="${i}" value="${r.points}" placeholder="0"></div>
+        <div class="form-group"><label for="st-diff-${i}">Hiệu số</label><input id="st-diff-${i}" type="text" data-st-diff="${i}" value="${SC.esc(r.diff)}" placeholder="+0"></div>
+        <button class="btn ghost small" type="button" data-st-del="${i}" ${rows.length <= 1 ? "disabled" : ""}>✕</button>
+      </div>`,
+          )
+          .join("");
+        document
+          .getElementById("st-rows")
+          .querySelectorAll("[data-st-del]")
+          .forEach((b) =>
+            b.addEventListener("click", () => {
+              const rows = collectStandRows().filter(
+                (_, i) => i !== Number(b.dataset.stDel),
+              );
+              renderStandRows(rows);
+            }),
+          );
+      }
+      function collectStandRows() {
+        const wrap = document.getElementById("st-rows");
+        const n = wrap.querySelectorAll("[data-st-team]").length;
+        const rows = [];
+        for (let i = 0; i < n; i++) {
+          const row = {
+            team: wrap.querySelector(`[data-st-team="${i}"]`).value.trim(),
+          };
+          row.points = Number(
+            wrap.querySelector(`[data-st-points="${i}"]`).value || 0,
+          );
+          row.diff = wrap.querySelector(`[data-st-diff="${i}"]`).value.trim();
+          rows.push(row);
+        }
+        return rows;
+      }
+      document.getElementById("st-add").addEventListener("click", () => {
+        const rows = collectStandRows();
+        if (rows.length >= 8) {
+          SC.toast("Tối đa 8 đội.", "info");
+          return;
+        }
+        rows.push({ team: "", points: 0, diff: "0" });
+        renderStandRows(rows);
+      });
+      document.getElementById("st-save").addEventListener("click", () => {
+        const rows = collectStandRows().filter((r) => r.team !== "");
+        const diffRe = /^([+\-]?\d+)$/;
+        const ok =
+          rows.length >= 1 &&
+          rows.every(
+            (r) =>
+              r.team.length >= 3 &&
+              r.points >= 0 &&
+              r.points <= 99 &&
+              diffRe.test(r.diff),
+          );
+        document.getElementById("st-error").style.display = ok
+          ? "none"
+          : "block";
+        if (!ok) {
+          SC.toast("Dữ liệu bảng thành tích chưa hợp lệ.", "error");
+          return;
+        }
+        const standings = rows
+          .slice()
+          .sort((a, b) => b.points - a.points)
+          .map((r, i) => ({ rank: i + 1, ...r }));
+        SC.api
+          .update("tournaments", editingStandingsId, {
+            standings,
+            status: "finished",
+          })
+          .then(() => {
+            SC.toast("Đã lưu bảng xếp hạng! 🏆", "success");
+            stModal.classList.remove("open");
+            load();
+          })
+          .catch((err) => SC.toast(err.message, "error"))
+          .finally(() => {});
+      });
+
+      init();
+    </script>
+  </body>
+</html>
