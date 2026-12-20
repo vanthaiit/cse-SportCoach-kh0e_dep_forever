@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard giáo viên – SportCoach</title>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
   </head>
   <body>
     <main class="container">
@@ -61,5 +61,112 @@
         <div class="card"><div id="plans-box"></div></div>
       </section>
     </main>
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/modules/chart.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("teacher-dashboard.html");
+      const user = SC.session.requireRole("teacher");
+      document.getElementById("hello-name").textContent = user.name;
+
+      const statsState = document.getElementById("stats-state");
+      const statsGrid = document.getElementById("stats-grid");
+      const plansBox = document.getElementById("plans-box");
+      const fbList = document.getElementById("feedback-list");
+
+      SC.setStatus(statsState, "loading");
+      Promise.all([
+        SC.api.list("lessonPlans"),
+        SC.api.list("moves"),
+        SC.api.list("videoSubmissions", (s) => s.status === "pending"),
+        SC.api.list("registrations"),
+        SC.api.list("sports"),
+        SC.api.list("feedbacks", (f) => f.status === "new"),
+      ])
+        .then(([plans, moves, pending, regs, sports, feedbacks]) => {
+          SC.setStatus(statsState, "ready");
+          statsGrid.innerHTML = `
+      <div class="card"><div class="card-body stat-card"><div class="stat-value">${plans.length}</div><div class="stat-label">Tổng giáo án</div></div></div>
+      <div class="card"><div class="card-body stat-card"><div class="stat-value">${plans.filter((p) => p.status === "draft").length}</div><div class="stat-label">Giáo án bản nháp</div></div></div>
+      <div class="card"><div class="card-body stat-card"><div class="stat-value">${pending.length}</div><div class="stat-label">Video chờ chấm điểm</div></div></div>
+      <div class="card"><div class="card-body stat-card"><div class="stat-value">${moves.reduce((s, m) => s + (m.views || 0), 0)}</div><div class="stat-label">Lượt xem video động tác</div></div></div>`;
+
+          // chart đăng ký theo môn
+          const counts = sports.map(
+            (sp) => regs.filter((r) => r.sportId === sp.id).length,
+          );
+          const maxC = Math.max(1, ...counts);
+          SC.drawChart(document.getElementById("chart-regs"), {
+            type: "bar",
+            labels: sports.map((s) => s.name),
+            series: [
+              {
+                label: "Số đăng ký",
+                data: counts,
+                color: sports.map((s) => s.color)[0],
+              },
+            ],
+            yMax: Math.max(2, Math.ceil(maxC * 1.2)),
+            unit: "HS",
+          });
+
+          // feedback mới
+          fbList.innerHTML = feedbacks.length
+            ? feedbacks
+                .map((fb) => {
+                  const sp = sports.find((s) => s.id === fb.sportId);
+                  return `<li><div><strong>${SC.esc(fb.name || "Ẩn danh")}</strong>
+            <span class="badge blue">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</span>
+            <p class="muted small">${SC.esc(fb.message)}</p></div>
+            <span class="badge amber">Mới</span></li>`;
+                })
+                .join("")
+            : '<li><span class="muted">Chưa có góp ý mới.</span></li>';
+
+          // giáo án gần đây
+          SC.setStatus(plansBox, "loading");
+          SC.api
+            .list("lessonPlans")
+            .then((all) => {
+              const latest = all.slice(-5).reverse();
+              if (!latest.length) {
+                SC.setStatus(
+                  plansBox,
+                  "empty",
+                  "Chưa có giáo án nào. Hãy soạn giáo án đầu tiên!",
+                );
+                return;
+              }
+              SC.setStatus(plansBox, "ready");
+              plansBox.innerHTML =
+                `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Tuần</th><th>Môn</th><th>Lớp</th><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
+        <tbody>` +
+                latest
+                  .map((p) => {
+                    const sp = sports.find((s) => s.id === p.sportId);
+                    const badge =
+                      p.status === "published"
+                        ? "green|Đã xuất bản"
+                        : p.status === "archived"
+                          ? "gray|Đã lưu trữ"
+                          : "amber|Bản nháp";
+                    const [cls, label] = badge.split("|");
+                    return `<tr>
+            <td data-label="Tuần">${p.week}</td>
+            <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+            <td data-label="Lớp">${SC.esc(p.class)}</td>
+            <td data-label="Tiêu đề">${SC.esc(p.title)}</td>
+            <td data-label="Trạng thái"><span class="badge ${cls}">${label}</span></td>
+          </tr>`;
+                  })
+                  .join("") +
+                `</tbody></table></div>`;
+            })
+            .catch((err) => SC.setStatus(plansBox, "error", err.message));
+        })
+        .catch((err) => SC.setStatus(statsState, "error", err.message));
+    </script>
   </body>
 </html>

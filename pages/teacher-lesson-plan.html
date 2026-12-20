@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Soạn giáo án theo tuần – SportCoach</title>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
   </head>
   <body>
     <main class="container">
@@ -174,5 +174,317 @@
         </div>
       </div>
     </div>
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/modules/chart.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("teacher-lesson-plan.html");
+      const teacher = SC.session.requireRole("teacher");
+
+      const listEl = document.getElementById("plan-list");
+      const modal = document.getElementById("plan-modal");
+      const form = document.getElementById("plan-form");
+      const pfVideo = document.getElementById("pf-video");
+      let sports = [],
+        moves = [],
+        editingId = null,
+        courtEditor = null;
+
+      function openModal(title) {
+        document.getElementById("pm-title").textContent = title;
+        modal.classList.add("open");
+      }
+      function closeModal() {
+        modal.classList.remove("open");
+        resetForm();
+      }
+      modal
+        .querySelectorAll("[data-close]")
+        .forEach((b) => b.addEventListener("click", closeModal));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      function loadOptions() {
+        return Promise.all([SC.api.list("sports"), SC.api.list("moves")]).then(
+          ([sp, mv]) => {
+            sports = sp;
+            moves = mv;
+            document.getElementById("f-sport").innerHTML =
+              `<option value="">Tất cả môn</option>` +
+              sp
+                .map(
+                  (s) =>
+                    `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+                )
+                .join("");
+            document.getElementById("pf-sport").innerHTML =
+              `<option value="">— Chọn môn —</option>` +
+              sp
+                .filter((s) => s.status === "active")
+                .map(
+                  (s) =>
+                    `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+                )
+                .join("");
+            fillVideoOptions();
+            ["f-sport", "f-class", "f-status"].forEach((id) =>
+              document.getElementById(id).addEventListener("change", loadPlans),
+            );
+            loadPlans();
+          },
+        );
+      }
+      function fillVideoOptions(initialCourtData) {
+        const sportId = document.getElementById("pf-sport").value;
+        const list = moves.filter(
+          (m) => (!sportId || m.sportId === sportId) && m.status === "active",
+        );
+        pfVideo.innerHTML =
+          `<option value="">— Không gắn video —</option>` +
+          list
+            .map((m) => `<option value="${m.id}">${SC.esc(m.name)}</option>`)
+            .join("");
+        renderCourtPreview(sportId, initialCourtData);
+      }
+      function renderCourtPreview(sportId, initialCourtData) {
+        const wrap = document.getElementById("pf-court-preview");
+        const box = document.getElementById("pf-court-box");
+        if (!sportId) {
+          wrap.classList.add("hidden");
+          box.innerHTML = "";
+          courtEditor = null;
+          return;
+        }
+        wrap.classList.remove("hidden");
+        courtEditor = SC.createCourtEditor(
+          box,
+          sportId,
+          initialCourtData || null,
+          {
+            onInsertNote: (note) => {
+              const ta = document.getElementById("pf-court");
+              ta.value = ta.value.trim() ? ta.value.trim() + "\n" + note : note;
+              SC.toast("Đã chèn chú thích sơ đồ sân vào giáo án!", "success");
+            },
+          },
+        );
+      }
+      document
+        .getElementById("pf-sport")
+        .addEventListener("change", () => fillVideoOptions(null));
+
+      function loadPlans() {
+        SC.setStatus(listEl, "loading");
+        SC.api
+          .list("lessonPlans")
+          .then((plans) => {
+            const fs = document.getElementById("f-sport").value;
+            const fc = document.getElementById("f-class").value;
+            const fst = document.getElementById("f-status").value;
+            const rows = plans
+              .filter(
+                (p) =>
+                  (!fs || p.sportId === fs) &&
+                  (!fc || p.class === fc) &&
+                  (!fst || p.status === fst),
+              )
+              .sort((a, b) => a.week - b.week);
+            if (!rows.length) {
+              SC.setStatus(listEl, "empty", "Không có giáo án phù hợp bộ lọc.");
+              return;
+            }
+            SC.setStatus(listEl, "ready");
+            listEl.innerHTML =
+              `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Tuần</th><th>Môn</th><th>Lớp</th><th>Tiêu đề</th><th>Video gắn</th><th>Tài liệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>` +
+              rows
+                .map((p) => {
+                  const sp = sports.find((s) => s.id === p.sportId);
+                  const mv = moves.find((m) => m.id === p.videoId);
+                  const badge = {
+                    draft: ["amber", "Bản nháp"],
+                    published: ["green", "Đã xuất bản"],
+                    archived: ["gray", "Đã lưu trữ"],
+                  }[p.status] || ["gray", p.status];
+                  const actions =
+                    p.status === "draft"
+                      ? `<button class="btn small primary" data-publish="${p.id}">📤 Xuất bản</button>`
+                      : "";
+                  return `<tr>
+            <td data-label="Tuần">${p.week}</td>
+            <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+            <td data-label="Lớp">${SC.esc(p.class)}</td>
+            <td data-label="Tiêu đề">${SC.esc(p.title)}${p.courtData ? ' <span class="badge blue" style="font-size:.72rem">🗺️ Sơ đồ riêng</span>' : ""}</td>
+            <td data-label="Video gắn">${mv ? "🎬 " + SC.esc(mv.name) : '<span class="muted">—</span>'}</td>
+            <td data-label="Tài liệu">${p.document ? "📄 Có" : '<span class="muted">—</span>'}</td>
+            <td data-label="Trạng thái"><span class="badge ${badge[0]}">${badge[1]}</span></td>
+            <td data-label="Thao tác"><div class="table-actions">
+              <button class="btn ghost small" data-edit="${p.id}">✏️ Sửa</button>
+              ${actions}
+              <button class="btn ghost small" data-archive="${p.id}">🗄 Lưu trữ</button>
+              <button class="btn danger small" data-del="${p.id}">🗑 Xóa</button>
+            </div></td>
+          </tr>`;
+                })
+                .join("") +
+              `</tbody></table></div>`;
+
+            listEl
+              .querySelectorAll("[data-edit]")
+              .forEach((b) =>
+                b.addEventListener("click", () => startEdit(b.dataset.edit)),
+              );
+            listEl.querySelectorAll("[data-publish]").forEach((b) =>
+              b.addEventListener("click", () =>
+                SC.api
+                  .update("lessonPlans", b.dataset.publish, {
+                    status: "published",
+                  })
+                  .then(() => {
+                    SC.toast("Đã xuất bản giáo án!", "success");
+                    loadPlans();
+                  })
+                  .catch((err) => SC.toast(err.message, "error")),
+              ),
+            );
+            listEl.querySelectorAll("[data-archive]").forEach((b) =>
+              b.addEventListener("click", () => {
+                if (confirm("Lưu trữ giáo án này?")) {
+                  SC.api
+                    .update("lessonPlans", b.dataset.archive, {
+                      status: "archived",
+                    })
+                    .then(() => {
+                      SC.toast("Đã lưu trữ.", "success");
+                      loadPlans();
+                    })
+                    .catch((err) => SC.toast(err.message, "error"));
+                }
+              }),
+            );
+            listEl.querySelectorAll("[data-del]").forEach((b) =>
+              b.addEventListener("click", () => {
+                if (confirm("Xóa vĩnh viễn giáo án này?")) {
+                  SC.api
+                    .remove("lessonPlans", b.dataset.del)
+                    .then(() => {
+                      SC.toast("Đã xóa giáo án.", "success");
+                      loadPlans();
+                    })
+                    .catch((err) => SC.toast(err.message, "error"));
+                }
+              }),
+            );
+          })
+          .catch((err) => SC.setStatus(listEl, "error", err.message));
+      }
+
+      function setInvalid(el, bad) {
+        el.closest(".form-group").classList.toggle("invalid", bad);
+        return !bad;
+      }
+
+      function resetForm() {
+        editingId = null;
+        form.reset();
+        fillVideoOptions();
+        form
+          .querySelectorAll(".form-group")
+          .forEach((g) => g.classList.remove("invalid"));
+      }
+
+      document
+        .getElementById("btn-new")
+        .addEventListener("click", () => openModal("Soạn giáo án mới"));
+
+      function startEdit(id) {
+        SC.api.get("lessonPlans", id).then((p) => {
+          editingId = id;
+          document.getElementById("pf-title").value = p.title;
+          document.getElementById("pf-sport").value = p.sportId;
+          fillVideoOptions(p.courtData || null);
+          document.getElementById("pf-class").value = p.class;
+          document.getElementById("pf-week").value = p.week;
+          document.getElementById("pf-video").value = p.videoId || "";
+          document.getElementById("pf-obj").value = p.objectives;
+          document.getElementById("pf-content").value = p.content;
+          document.getElementById("pf-court").value = p.courtNote || "";
+          document.getElementById("pf-doc").value = p.document || "";
+          openModal("Sửa giáo án");
+        });
+      }
+
+      document.getElementById("pf-save").addEventListener("click", () => {
+        const title = document.getElementById("pf-title").value.trim();
+        const sportId = document.getElementById("pf-sport").value;
+        const klass = document.getElementById("pf-class").value;
+        const week = parseInt(document.getElementById("pf-week").value, 10);
+        const obj = document.getElementById("pf-obj").value.trim();
+        const content = document.getElementById("pf-content").value.trim();
+        const court = document.getElementById("pf-court").value.trim();
+        const doc = document.getElementById("pf-doc").value.trim();
+
+        let ok = true;
+        ok =
+          setInvalid(document.getElementById("pf-title"), title.length < 8) &&
+          ok;
+        ok = setInvalid(document.getElementById("pf-sport"), !sportId) && ok;
+        ok = setInvalid(document.getElementById("pf-class"), !klass) && ok;
+        ok =
+          setInvalid(
+            document.getElementById("pf-week"),
+            !(week >= 1 && week <= 35),
+          ) && ok;
+        ok =
+          setInvalid(document.getElementById("pf-obj"), obj.length < 10) && ok;
+        ok =
+          setInvalid(
+            document.getElementById("pf-content"),
+            content.length < 15,
+          ) && ok;
+        if (!ok) {
+          SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error");
+          return;
+        }
+
+        const data = {
+          title,
+          sportId,
+          class: klass,
+          week,
+          videoId: pfVideo.value || null,
+          objectives: obj,
+          content,
+          courtNote: court,
+          courtData: courtEditor ? courtEditor.getData() : null,
+          document: doc,
+          status: "draft",
+          ...(editingId ? {} : { teacherId: teacher.id }),
+        };
+        const saveBtn = document.getElementById("pf-save");
+        saveBtn.disabled = true;
+        const task = editingId
+          ? SC.api.update("lessonPlans", editingId, data)
+          : SC.api.create("lessonPlans", data);
+        task
+          .then(() => {
+            SC.toast(
+              editingId ? "Đã cập nhật giáo án!" : "Đã tạo giáo án bản nháp!",
+              "success",
+            );
+            closeModal();
+            loadPlans();
+          })
+          .catch((err) => SC.toast(err.message, "error"))
+          .finally(() => {
+            saveBtn.disabled = false;
+          });
+      });
+
+      loadOptions();
+    </script>
   </body>
 </html>
