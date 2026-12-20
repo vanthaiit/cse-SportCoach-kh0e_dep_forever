@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý video động tác – SportCoach</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <style>
+      .move-grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      @media (max-width: 960px) {
+        .move-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 640px) {
+        .move-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .step-input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .step-input-row input {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font: inherit;
+        background: var(--surface);
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head flex-between">
+        <div>
+          <h1 class="page-title">🎬 Thư viện video động tác</h1>
+          <p class="page-sub">
+            Thêm video MP4, cập nhật hướng dẫn và chọn động tác dùng trong giáo
+            án.
+          </p>
+        </div>
+        <div class="flex">
+          <button class="btn primary" id="btn-new">➕ Thêm động tác</button>
+        </div>
+      </div>
+
+      <div class="filter-bar mb-2">
+        <div class="form-group">
+          <label for="f-sport">Môn</label
+          ><select id="f-sport">
+            <option value="">Tất cả môn</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-level">Cấp độ</label
+          ><select id="f-level">
+            <option value="">Tất cả</option>
+            <option>Cơ bản</option>
+            <option>Trung bình</option>
+            <option>Nâng cao</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex: 1">
+          <label for="f-search">Tìm kiếm</label
+          ><input type="text" id="f-search" placeholder="Tên động tác..." />
+        </div>
+      </div>
+
+      <div id="move-grid-state"></div>
+      <div class="move-grid" id="move-grid"></div>
+    </main>
+
+    <!-- Modal preview -->
+    <div class="modal-overlay" id="preview-modal">
+      <div class="modal" style="max-width: 680px">
+        <div class="modal-header">
+          <strong id="pv-title">Xem trước</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body" id="pv-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal form -->
+    <div class="modal-overlay" id="move-modal">
+      <div class="modal" style="max-width: 600px">
+        <div class="modal-header">
+          <strong id="mv-title">Thêm động tác mới</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <form id="move-form" novalidate>
+            <div class="form-group">
+              <label for="mf-name"
+                >Tên động tác * <span class="muted">(≥5 ký tự)</span></label
+              >
+              <input type="text" id="mf-name" placeholder="Đập cầu (Smash)" />
+              <div class="error-text">Tên động tác cần ít nhất 5 ký tự.</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="mf-sport">Môn *</label>
+                <select id="mf-sport"></select>
+                <div class="error-text">Vui lòng chọn môn.</div>
+              </div>
+              <div class="form-group">
+                <label for="mf-level">Cấp độ *</label>
+                <select id="mf-level">
+                  <option>Cơ bản</option>
+                  <option selected>Trung bình</option>
+                  <option>Nâng cao</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="mf-desc"
+                >Mô tả kỹ thuật * <span class="muted">(≤300 ký tự)</span></label
+              >
+              <textarea id="mf-desc"></textarea>
+              <div class="error-text">Mô tả cần 10–300 ký tự.</div>
+            </div>
+            <div class="form-group">
+              <label for="mf-video">Đường dẫn video MP4</label>
+              <input
+                type="text"
+                id="mf-video"
+                placeholder="assets/videos/phat-cau.mp4"
+                aria-describedby="video-hint"
+              />
+              <p class="hint" id="video-hint">
+                Trong VS Code, chép file MP4 vào thư mục assets/videos rồi điền
+                đường dẫn tại đây.
+              </p>
+              <div class="error-text">
+                Nhập đường dẫn trong thư mục assets/videos, kết thúc bằng .mp4.
+              </div>
+            </div>
+            <div class="form-group">
+              <label
+                >Số bước kỹ thuật *
+                <span class="muted">(3–6 bước, đặt tên từng bước)</span></label
+              >
+              <div id="mf-steps"></div>
+              <div class="error-text" id="mf-steps-err">
+                Từng bước cần có tên (≥3 ký tự).
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="mf-save">Lưu động tác</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
