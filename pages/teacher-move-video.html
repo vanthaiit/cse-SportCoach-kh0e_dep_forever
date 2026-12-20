@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quản lý video động tác – SportCoach</title>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
     <style>
       .move-grid {
         display: grid;
@@ -162,5 +162,291 @@
         </div>
       </div>
     </div>
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/modules/chart.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("teacher-move-video.html");
+      SC.session.requireRole("teacher");
+
+      const gridEl = document.getElementById("move-grid");
+      const gridState = document.getElementById("move-grid-state");
+      const previewModal = document.getElementById("preview-modal");
+      const moveModal = document.getElementById("move-modal");
+      const form = document.getElementById("move-form");
+      const stepsBox = document.getElementById("mf-steps");
+      let sports = [],
+        editingId = null;
+
+      function bindModalClose(m) {
+        function close() {
+          m.classList.remove("open");
+          m.querySelector("video")?.pause();
+        }
+        m.querySelectorAll("[data-close]").forEach((b) =>
+          b.addEventListener("click", close),
+        );
+        m.addEventListener("click", (e) => {
+          if (e.target === m) close();
+        });
+      }
+      bindModalClose(previewModal);
+      bindModalClose(moveModal);
+
+      function loadOptions() {
+        SC.api.list("sports").then((sp) => {
+          sports = sp;
+          document.getElementById("f-sport").innerHTML =
+            `<option value="">Tất cả môn</option>` +
+            sp
+              .map(
+                (s) =>
+                  `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+              )
+              .join("");
+          document.getElementById("mf-sport").innerHTML =
+            `<option value="">— Chọn môn —</option>` +
+            sp
+              .filter((s) => s.status === "active")
+              .map(
+                (s) =>
+                  `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+              )
+              .join("");
+          ["f-sport", "f-level", "f-search"].forEach((id) =>
+            document.getElementById(id).addEventListener("input", loadMoves),
+          );
+          loadMoves();
+        });
+      }
+
+      function loadMoves() {
+        SC.setStatus(gridState, "loading");
+        SC.api
+          .list("moves")
+          .then((all) => {
+            const fs = document.getElementById("f-sport").value;
+            const fl = document.getElementById("f-level").value;
+            const q = document
+              .getElementById("f-search")
+              .value.trim()
+              .toLowerCase();
+            const rows = all.filter(
+              (m) =>
+                (!fs || m.sportId === fs) &&
+                (!fl || m.level === fl) &&
+                (!q || m.name.toLowerCase().includes(q)),
+            );
+            if (!rows.length) {
+              SC.setStatus(gridState, "empty", "Không có động tác phù hợp.");
+              gridEl.innerHTML = "";
+              return;
+            }
+            SC.setStatus(gridState, "ready");
+            gridEl.innerHTML = rows
+              .map((m) => {
+                const sp = sports.find((s) => s.id === m.sportId);
+                const lvBadge =
+                  { "Cơ bản": "gray", "Trung bình": "blue", "Nâng cao": "red" }[
+                    m.level
+                  ] || "gray";
+                return `<div class="card" style="${m.status === "disabled" ? "opacity:.6" : ""}">
+          <div class="card-header"><div>
+            <span class="badge blue">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</span>
+            <span class="badge ${lvBadge}">⚡ ${SC.esc(m.level)}</span>
+          </div></div>
+          <div class="card-body">
+            <h3>${SC.esc(m.name)}</h3>
+            <p class="muted small">${SC.esc(m.desc)}</p>
+            <p class="small mt-1">👣 ${m.steps.length} bước · 👁 ${m.views || 0} lượt xem ·
+              <span class="badge ${m.status === "active" ? "green" : "gray"}">${m.status === "active" ? "Đang dùng" : "Đã vô hiệu hóa"}</span></p>
+            <div class="flex mt-1" style="flex-wrap:wrap">
+              <button class="btn ghost small" data-preview="${m.id}">▶ Xem trước</button>
+              <button class="btn ghost small" data-edit="${m.id}">✏️ Sửa</button>
+              <button class="btn ghost small" data-toggle="${m.id}" data-status="${m.status}">${m.status === "active" ? "🚫 Vô hiệu hóa" : "✅ Kích hoạt"}</button>
+              <button class="btn danger small" data-del="${m.id}">🗑 Xóa</button>
+            </div>
+          </div></div>`;
+              })
+              .join("");
+
+            gridEl.querySelectorAll("[data-preview]").forEach((b) =>
+              b.addEventListener("click", () => {
+                SC.api.get("moves", b.dataset.preview).then((m) => {
+                  document.getElementById("pv-title").textContent = m.name;
+                  document.getElementById("pv-body").innerHTML =
+                    '<div id="pv-player"></div>';
+                  previewModal.classList.add("open");
+                  SC.createMovePlayer(document.getElementById("pv-player"), m, {
+                    autoplay: true,
+                    loop: true,
+                    compact: true,
+                  });
+                });
+              }),
+            );
+            gridEl
+              .querySelectorAll("[data-edit]")
+              .forEach((b) =>
+                b.addEventListener("click", () => startEdit(b.dataset.edit)),
+              );
+            gridEl.querySelectorAll("[data-toggle]").forEach((b) =>
+              b.addEventListener("click", () => {
+                const next =
+                  b.dataset.status === "active" ? "disabled" : "active";
+                SC.api
+                  .update("moves", b.dataset.toggle, { status: next })
+                  .then(() => {
+                    SC.toast(
+                      next === "active"
+                        ? "Đã kích hoạt lại động tác."
+                        : "Đã vô hiệu hóa động tác.",
+                      "success",
+                    );
+                    loadMoves();
+                  })
+                  .catch((err) => SC.toast(err.message, "error"));
+              }),
+            );
+            gridEl.querySelectorAll("[data-del]").forEach((b) =>
+              b.addEventListener("click", () => {
+                if (confirm("Xóa vĩnh viễn động tác này khỏi thư viện?")) {
+                  SC.api
+                    .remove("moves", b.dataset.del)
+                    .then(() => {
+                      SC.toast("Đã xóa động tác.", "success");
+                      loadMoves();
+                    })
+                    .catch((err) => SC.toast(err.message, "error"));
+                }
+              }),
+            );
+          })
+          .catch((err) => SC.setStatus(gridState, "error", err.message));
+      }
+
+      function setInvalid(el, bad) {
+        el.closest(".form-group").classList.toggle("invalid", bad);
+        return !bad;
+      }
+
+      function renderStepInputs(count, labels) {
+        stepsBox.innerHTML = "";
+        for (let i = 0; i < count; i++) {
+          const row = document.createElement("div");
+          row.className = "step-input-row";
+          row.innerHTML = `<span class="badge gray" style="align-self:center">${i + 1}</span>
+        <input type="text" placeholder="Tên bước ${i + 1}" value="${labels && labels[i] ? SC.esc(labels[i]) : "Bước " + (i + 1)}">`;
+          stepsBox.appendChild(row);
+        }
+      }
+      document.getElementById("mf-desc").addEventListener("input", () => {}); // giữ structure
+
+      // chọn số bước
+      const stepCountWrap = document.createElement("div");
+      stepCountWrap.className = "form-group";
+      stepCountWrap.innerHTML = `<label for="mf-count">Số bước</label>
+    <select id="mf-count">${[3, 4, 5, 6].map((n) => `<option value="${n}" ${n === 4 ? "selected" : ""}>${n} bước</option>`).join("")}</select>`;
+      stepsBox.parentElement.insertBefore(stepCountWrap, stepsBox);
+      document
+        .getElementById("mf-count")
+        .addEventListener("change", (e) =>
+          renderStepInputs(Number(e.target.value)),
+        );
+
+      document.getElementById("btn-new").addEventListener("click", () => {
+        editingId = null;
+        form.reset();
+        document.getElementById("mf-video").placeholder =
+          "assets/videos/phat-cau.mp4";
+        renderStepInputs(4);
+        document.getElementById("mv-title").textContent = "Thêm động tác mới";
+        moveModal.classList.add("open");
+      });
+
+      function startEdit(id) {
+        SC.api.get("moves", id).then((m) => {
+          editingId = id;
+          document.getElementById("mf-name").value = m.name;
+          document.getElementById("mf-sport").value = m.sportId;
+          document.getElementById("mf-level").value = m.level;
+          document.getElementById("mf-desc").value = m.desc;
+          document.getElementById("mf-count").value = Math.min(
+            6,
+            Math.max(3, m.steps.length),
+          );
+          document.getElementById("mf-video").value = m.videoSrc || "";
+          document.getElementById("mf-video").placeholder =
+            SC.moveVideoPath(m) || "assets/videos/phat-cau.mp4";
+          renderStepInputs(
+            m.steps.length,
+            m.steps.map((s) => s.label),
+          );
+          document.getElementById("mv-title").textContent = "Sửa động tác";
+          moveModal.classList.add("open");
+        });
+      }
+
+      document.getElementById("mf-save").addEventListener("click", () => {
+        const name = document.getElementById("mf-name").value.trim();
+        const sportId = document.getElementById("mf-sport").value;
+        const desc = document.getElementById("mf-desc").value.trim();
+        const labels = Array.from(stepsBox.querySelectorAll("input")).map((i) =>
+          i.value.trim(),
+        );
+
+        let ok = true;
+        ok =
+          setInvalid(document.getElementById("mf-name"), name.length < 5) && ok;
+        ok = setInvalid(document.getElementById("mf-sport"), !sportId) && ok;
+        ok =
+          setInvalid(
+            document.getElementById("mf-desc"),
+            desc.length < 10 || desc.length > 300,
+          ) && ok;
+        const video = document.getElementById("mf-video");
+        const videoSrc = video.value.trim();
+        ok = setInvalid(video, videoSrc && !SC.validVideoPath(videoSrc)) && ok;
+        const stepsOk = labels.every((l) => l.length >= 3);
+        document.getElementById("mf-steps-err").style.display = stepsOk
+          ? "none"
+          : "block";
+        if (!stepsOk) ok = false;
+        if (!ok) {
+          SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error");
+          return;
+        }
+
+        const data = {
+          name,
+          sportId,
+          desc,
+          level: document.getElementById("mf-level").value,
+          videoSrc,
+          steps: labels.map((label) => ({ label })),
+        };
+        const saveBtn = document.getElementById("mf-save");
+        saveBtn.disabled = true;
+        const task = editingId
+          ? SC.api.update("moves", editingId, data)
+          : SC.api.create("moves", { ...data, status: "active", views: 0 });
+        task
+          .then(() => {
+            SC.toast(
+              editingId ? "Đã cập nhật động tác!" : "Đã thêm động tác mới!",
+              "success",
+            );
+            moveModal.classList.remove("open");
+            loadMoves();
+          })
+          .catch((err) => SC.toast(err.message, "error"))
+          .finally(() => {
+            saveBtn.disabled = false;
+          });
+      });
+
+      loadOptions();
+    </script>
   </body>
 </html>
