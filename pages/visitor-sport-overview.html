@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giới thiệu bộ môn thể chất – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<style>
+  .overview-hero {
+    background: linear-gradient(120deg, #0b3a2e 0%, #0e7c5b 62%, #1467c8 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 32px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .overview-hero h1 { font-size: clamp(1.5rem, 3vw, 2.05rem); margin-bottom: 8px; }
+  .overview-hero p { color: rgba(255, 255, 255, .92); max-width: 660px; }
+  .overview-hero .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .overview-hero .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .1); }
+  .overview-hero .btn.ghost:hover { background: rgba(255, 255, 255, .2); }
+
+  .pillar-card { display: flex; gap: 14px; align-items: flex-start; }
+  .pillar-icon {
+    width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px;
+    display: grid; place-items: center; font-size: 24px;
+    background: var(--primary-soft);
+  }
+  .pillar-card h3 { font-size: 1rem; margin-bottom: 4px; }
+  .pillar-card p { color: var(--text-2); font-size: .9rem; }
+
+  .sport-detail-card {
+    display: flex; flex-direction: column;
+    border-top: 4px solid var(--sport-color, var(--primary));
+    transition: transform calc(150ms * var(--site-motion, 1)), box-shadow calc(150ms * var(--site-motion, 1));
+  }
+  .sport-detail-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(16, 32, 56, .12);
+  }
+  .sport-detail-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .sport-detail-title { display: flex; align-items: center; gap: 12px; }
+  .sport-detail-icon {
+    width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 28px;
+    background: var(--surface-2);
+  }
+  .sport-meta-list {
+    list-style: none; display: grid; gap: 8px;
+    margin: 12px 0; font-size: .9rem;
+  }
+  .sport-meta-list li {
+    display: flex; gap: 8px; align-items: baseline; color: var(--text-2);
+  }
+  .sport-meta-list strong { color: var(--text); white-space: nowrap; }
+  .move-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .move-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: .8rem; font-weight: 600; color: var(--text);
+    text-decoration: none;
+  }
+  .move-chip:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-600); text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="container">
+  <section class="overview-hero">
+    <div>
+      <h1>🏅 Giới thiệu bộ môn Giáo dục thể chất</h1>
+      <p>Khám phá chương trình Giáo dục thể chất THPT trên SportCoach: học theo môn tự chọn mỗi năm học, rèn luyện kỹ thuật chuẩn qua video minh họa, sơ đồ sân tập tương tác và theo dõi tiến độ thể lực cá nhân.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="visitor-clip-preview.html">🎬 Xem video động tác</a>
+      <a class="btn ghost" href="benefits.html">💡 Lợi ích GDTT</a>
+    </div>
+  </section>
+
+  <!-- Thống kê nhanh hệ thống -->
+  <section class="grid cols-4" id="overview-stats">
+    <div class="card"><div class="card-body stat-card"><div class="stat-value" id="st-sports">—</div><div class="stat-label">Môn thể thao đang mở</div></div></div>
+    <div class="card"><div class="card-body stat-card"><div class="stat-value" id="st-moves">—</div><div class="stat-label">Video động tác mẫu</div></div></div>
+    <div class="card"><div class="card-body stat-card"><div class="stat-value" id="st-lessons">—</div><div class="stat-label">Giáo án chuẩn hóa</div></div></div>
+    <div class="card"><div class="card-body stat-card"><div class="stat-value">10 – 12</div><div class="stat-label">Khối lớp áp dụng</div><div class="stat-extra">2 tiết / tuần</div></div></div>
+  </section>
+
+  <!-- Giới thiệu chương trình bộ môn -->
+  <section class="section">
+    <h2 class="section-title">📘 Chương trình & phương pháp giảng dạy</h2>
+    <div class="grid cols-3">
+      <div class="card"><div class="card-body pillar-card">
+        <div class="pillar-icon">🎯</div>
+        <div>
+          <h3>Học theo môn tự chọn</h3>
+          <p>Mỗi năm học (khối 10, 11, 12), học sinh đăng ký 1 môn thể thao yêu thích để rèn luyện chuyên sâu xuyên suốt năm học.</p>
+        </div>
+      </div></div>
+      <div class="card"><div class="card-body pillar-card">
+        <div class="pillar-icon">🎬</div>
+        <div>
+          <h3>Học liệu trực quan</h3>
+          <p>Kết hợp thực hành trên sân với video động tác từng bước, giáo án điện tử và sơ đồ sân tập SVG có chú thích kỹ thuật.</p>
+        </div>
+      </div></div>
+      <div class="card"><div class="card-body pillar-card">
+        <div class="pillar-icon">🏆</div>
+        <div>
+          <h3>Đánh giá & thi đấu</h3>
+          <p>Theo dõi thể lực qua nhật ký luyện tập, chấm điểm kỹ năng minh bạch và tham gia các giải đấu giao hữu theo lớp, khối.</p>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- Danh sách các môn thể thao trong hệ thống -->
+  <section class="section" id="sports-section">
+    <div class="flex-between mb-1">
+      <h2 class="section-title" style="margin-bottom:0">🏟️ Các môn thể thao trong hệ thống</h2>
+      <span class="muted small" id="sport-count-label"></span>
+    </div>
+
+    <div class="card mb-2">
+      <div class="card-body filter-bar" style="margin-bottom:0">
+        <div class="form-group" style="flex:1;min-width:220px">
+          <label for="f-search">Tìm kiếm môn thể thao</label>
+          <input type="search" id="f-search" placeholder="Nhập tên môn, kỹ thuật hoặc dụng cụ (vd: vợt, bóng, chạy)...">
+        </div>
+        <div class="form-group">
+          <label for="f-grade">Khối lớp áp dụng</label>
+          <select id="f-grade">
+            <option value="">Tất cả các khối</option>
+            <option value="10">Khối 10</option>
+            <option value="11">Khối 11</option>
+            <option value="12">Khối 12</option>
+          </select>
+        </div>
+        <button type="button" class="btn ghost" id="f-reset">Xóa lọc</button>
+      </div>
+    </div>
+
+    <div id="sports-state"></div>
+    <div class="grid cols-2" id="sports-list"></div>
+  </section>
+
+  <!-- Bảng tổng hợp so sánh -->
+  <section class="section">
+    <h2 class="section-title">📋 Bảng tổng hợp các môn thể thao</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="responsive-cards">
+          <thead>
+            <tr>
+              <th>Môn thể thao</th>
+              <th>Thời lượng</th>
+              <th>Khối áp dụng</th>
+              <th>Dụng cụ & sân bãi</th>
+              <th>Động tác mẫu</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="sports-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section">
+    <div class="card">
+      <div class="card-body flex-between">
+        <div>
+          <h3 class="mb-1">Sẵn sàng tham gia rèn luyện cùng SportCoach?</h3>
+          <p class="muted small">Đăng nhập bằng tài khoản học sinh để chọn môn thể thao cho năm học và truy cập đầy đủ giáo án, nhật ký luyện tập.</p>
+        </div>
+        <div class="flex" id="cta-actions"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../js/seed.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("visitor-sport-overview.html");
+
+  const stateEl = document.getElementById("sports-state");
+  const listEl = document.getElementById("sports-list");
+  const tableBodyEl = document.getElementById("sports-table-body");
+  const countLabelEl = document.getElementById("sport-count-label");
+  const searchEl = document.getElementById("f-search");
+  const gradeEl = document.getElementById("f-grade");
+  const resetBtn = document.getElementById("f-reset");
+
+  let allSports = [];
+  let allMoves = [];
+  let allLessons = [];
+
+  // Render CTA buttons based on current session
+  (function renderCta() {
+    const user = SC.session.getUser();
+    const cta = document.getElementById("cta-actions");
+    if (user && user.role === "student") {
+      cta.innerHTML = `<a class="btn primary" href="student-registration.html">Đăng ký môn ngay</a><a class="btn ghost" href="student-dashboard.html">Về tổng quan</a>`;
+    } else if (user) {
+      cta.innerHTML = `<a class="btn primary" href="visitor-clip-preview.html">Xem video động tác</a><a class="btn ghost" href="index.html">Về trang chủ</a>`;
+    } else {
+      cta.innerHTML = `<a class="btn primary" href="login.html">Đăng nhập</a><a class="btn ghost" href="register.html">Đăng ký tài khoản</a>`;
+    }
+  })();
+
+  function renderCards(sports) {
+    countLabelEl.textContent = `Hiển thị ${sports.length} / ${allSports.length} môn`;
+    if (!sports.length) {
+      listEl.innerHTML = "";
+      SC.setStatus(stateEl, "empty", "Không tìm thấy môn thể thao phù hợp với bộ lọc.");
+      return;
+    }
+    SC.setStatus(stateEl, "ready");
+    listEl.innerHTML = sports.map(sp => {
+      const moves = allMoves.filter(m => m.sportId === sp.id);
+      const lessons = allLessons.filter(l => l.sportId === sp.id);
+      const grades = (sp.grades || []).length ? sp.grades.map(g => "Khối " + g).join(", ") : "Tất cả";
+      return `
+        <article class="card sport-detail-card" style="--sport-color:${SC.esc(sp.color || '#0e7c5b')}">
+          <div class="sport-detail-head">
+            <div class="sport-detail-title">
+              <div class="sport-detail-icon">${sp.icon || "🏅"}</div>
+              <div>
+                <div class="card-title">${SC.esc(sp.name)}</div>
+                <span class="badge green mt-1">Đang mở</span>
+              </div>
+            </div>
+            <span class="badge blue">${sp.lessonsPerWeek || 2} tiết/tuần</span>
+          </div>
+          <div class="card-body" style="flex:1">
+            <p class="muted">${SC.esc(sp.desc)}</p>
+            <ul class="sport-meta-list">
+              <li><strong>🎓 Khối áp dụng:</strong> <span>${SC.esc(grades)}</span></li>
+              <li><strong>🎒 Dụng cụ & sân bãi:</strong> <span>${SC.esc(sp.equipment || "Đang cập nhật")}</span></li>
+              <li><strong>📚 Học liệu:</strong> <span>${moves.length} động tác mẫu · ${lessons.length} giáo án</span></li>
+            </ul>
+            ${moves.length ? `
+              <div>
+                <div class="small muted" style="font-weight:600">Kỹ thuật tiêu biểu:</div>
+                <div class="move-chips">
+                  ${moves.map(m => `<a class="move-chip" href="visitor-clip-preview.html?sport=${encodeURIComponent(sp.id)}">🎬 ${SC.esc(m.name)}</a>`).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+          <div class="card-footer">
+            <a class="btn primary small" href="visitor-clip-preview.html?sport=${encodeURIComponent(sp.id)}">🎬 Xem video động tác</a>
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  function renderTable(sports) {
+    if (!sports.length) {
+      tableBodyEl.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Không có dữ liệu hiển thị.</td></tr>`;
+      return;
+    }
+    tableBodyEl.innerHTML = sports.map(sp => {
+      const moveCount = allMoves.filter(m => m.sportId === sp.id).length;
+      const grades = (sp.grades || []).length ? sp.grades.join(", ") : "—";
+      return `
+        <tr>
+          <td data-label="Môn thể thao"><strong>${sp.icon || "🏅"} ${SC.esc(sp.name)}</strong></td>
+          <td data-label="Thời lượng">${sp.lessonsPerWeek || 2} tiết/tuần</td>
+          <td data-label="Khối áp dụng">Khối ${SC.esc(grades)}</td>
+          <td data-label="Dụng cụ & sân bãi">${SC.esc(sp.equipment || "—")}</td>
+          <td data-label="Động tác mẫu"><span class="badge gray">${moveCount} động tác</span></td>
+          <td data-label="Thao tác">
+            <a class="btn ghost small" href="visitor-clip-preview.html?sport=${encodeURIComponent(sp.id)}">Xem clip</a>
+          </td>
+        </tr>`;
+    }).join("");
+  }
+
+  function applyFilter() {
+    const q = searchEl.value.trim().toLowerCase();
+    const g = gradeEl.value ? Number(gradeEl.value) : null;
+    const filtered = allSports.filter(sp => {
+      if (g && !(sp.grades || []).includes(g)) return false;
+      if (q) {
+        const movesText = allMoves.filter(m => m.sportId === sp.id).map(m => m.name).join(" ");
+        const hay = `${sp.name} ${sp.desc || ""} ${sp.equipment || ""} ${movesText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    renderCards(filtered);
+    renderTable(filtered);
+  }
+
+  searchEl.addEventListener("input", applyFilter);
+  gradeEl.addEventListener("change", applyFilter);
+  resetBtn.addEventListener("click", () => {
+    searchEl.value = "";
+    gradeEl.value = "";
+    applyFilter();
+  });
+
+  SC.setStatus(stateEl, "loading");
+  Promise.all([
+    SC.api.list("sports", s => s.status === "active"),
+    SC.api.list("moves", m => m.status === "active"),
+    SC.api.list("lessonPlans", l => l.status === "published")
+  ])
+    .then(([sports, moves, lessons]) => {
+      allSports = sports;
+      allMoves = moves;
+      allLessons = lessons;
+
+      document.getElementById("st-sports").textContent = sports.length;
+      document.getElementById("st-moves").textContent = moves.length;
+      document.getElementById("st-lessons").textContent = lessons.length;
+
+      applyFilter();
+    })
+    .catch(err => SC.setStatus(stateEl, "error", err.message));
+</script>
+</body>
+</html>
