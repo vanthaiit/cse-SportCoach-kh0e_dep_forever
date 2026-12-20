@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lợi ích của việc học Giáo dục thể chất – SportCoach</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
+    <style>
+      .benefit-card {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+      }
+      .benefit-card .b-icon {
+        font-size: 30px;
+        width: 58px;
+        height: 58px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: var(--primary-soft);
+      }
+      .benefit-card h3 {
+        margin-bottom: 6px;
+      }
+      .benefit-card p {
+        color: var(--text-2);
+        font-size: 0.93rem;
+      }
+      .quote {
+        font-style: italic;
+        border-left: 4px solid var(--primary);
+        padding: 10px 18px;
+        color: var(--text-2);
+        background: var(--surface);
+        border-radius: 0 10px 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head">
+        <h1 class="page-title">💡 Lợi ích của việc học Giáo dục thể chất</h1>
+        <p class="page-sub">
+          Vì sao môn GDTT lại quan trọng với học sinh phổ thông? Hãy xem 6 lợi
+          ích lớn dưới đây.
+        </p>
+      </div>
+
+      <div class="notice ok mb-2">
+        📌 <strong>Khuyến nghị của WHO:</strong> trẻ vị thành niên (5–17 tuổi)
+        cần ít nhất <strong>60 phút/ngày</strong> vận động cường độ vừa đến
+        mạnh. Giờ GDTT trên trường là cơ hội quan trọng để đạt chuẩn này.
+      </div>
+
+      <section class="section">
+        <h2 class="section-title">6 lợi ích lớn nhất</h2>
+        <div class="grid cols-3">
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">❤️</div>
+              <div>
+                <h3>Sức khỏe thể chất</h3>
+                <p>
+                  Rèn tim mạch, phổi, xương khớp phát triển hài hòa; kiểm soát
+                  cân nặng, tăng sức bền và sức mạnh cơ bắp ngay trong giai đoạn
+                  phát triển quan trọng nhất.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">🧠</div>
+              <div>
+                <h3>Phát triển trí não</h3>
+                <p>
+                  Vận động giúp máu lên não tốt hơn, cải thiện khả năng tập
+                  trung, ghi nhớ và tốc độ xử lý thông tin – nhiều nghiên cứu
+                  cho thấy học sinh vận động đều có kết quả học tập tốt hơn.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">😊</div>
+              <div>
+                <h3>Sức khỏe tinh thần</h3>
+                <p>
+                  Chuyển động giải phóng Endorphin – "món quà hạnh phúc" của cơ
+                  thể, giúp giảm căng thẳng học tập, ngủ ngon hơn và tự tin hơn
+                  về hình ảnh bản thân.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">🤝</div>
+              <div>
+                <h3>Kỹ năng xã hội</h3>
+                <p>
+                  Các môn đội như bóng chuyền, bóng rổ dạy cách phối hợp, giao
+                  tiếp, chấp nhận thắng – thua và tinh thần fair-play – kỹ năng
+                  mềm cần cho cả cuộc đời.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">🛡️</div>
+              <div>
+                <h3>Phòng ngừa bệnh</h3>
+                <p>
+                  Giảm nguy cơ béo phì, cận thị, loãng xương, cong vẹo cột sống
+                  do ngồi học nhiều; giúp cơ thể "khan hiếm vận động" lấy lại
+                  thăng bằng.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body benefit-card">
+              <div class="b-icon">🌱</div>
+              <div>
+                <h3>Thói quen cả đời</h3>
+                <p>
+                  Học đúng kỹ thuật và có nhật ký luyện tập, học sinh thấy được
+                  tiến bộ của mình – nền tảng để hình thành lối sống năng động,
+                  bền vững sau khi ra trường.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">
+          📊 Vận động giữa giờ giúp gì cho việc học?
+        </h2>
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="card-body">
+              <canvas
+                id="chart-study"
+                style="width: 100%; height: 320px"
+              ></canvas>
+              <p class="hint mt-1">
+                Số liệu minh họa cho mục đích trực quan hóa (điểm /10).
+              </p>
+            </div>
+          </div>
+          <div>
+            <div class="grid cols-2">
+              <div class="card">
+                <div class="card-body stat-card">
+                  <div class="stat-value">60'</div>
+                  <div class="stat-label">Vận động/ngày (WHO)</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body stat-card">
+                  <div class="stat-value">150+</div>
+                  <div class="stat-label">Phút/tuần cho người lớn</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body stat-card">
+                  <div class="stat-value">+15%</div>
+                  <div class="stat-label">Tập trung sau vận động</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body stat-card">
+                  <div class="stat-value">-30%</div>
+                  <div class="stat-label">Căng thẳng học tập</div>
+                </div>
+              </div>
+            </div>
+            <blockquote class="quote mt-2">
+              "Thể dục thể thao không lấy đi thời gian học, nó còn cho lại một
+              bộ não khỏe hơn để học tốt hơn."
+            </blockquote>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">🚀 Bắt đầu ngay hôm nay</h2>
+        <div class="card">
+          <div class="card-body flex-between">
+            <p class="muted">
+              Chọn 1 môn thể thao yêu thích cho mỗi năm học (khối 10 → 12) và
+              theo dõi tiến độ của chính mình.
+            </p>
+            <div class="flex">
+              <a class="btn primary" href="student-registration.html"
+                >Đăng ký môn ngay</a
+              >
+              <a class="btn ghost" href="index.html">Quay lại trang chủ</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/modules/chart.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("benefits.html");
+      SC.drawChart(document.getElementById("chart-study"), {
+        type: "bar",
+        labels: ["Có vận động giữa giờ", "Không vận động"],
+        series: [
+          { label: "Khả năng tập trung", data: [8.2, 5.9], color: "#1d8a4e" },
+          { label: "Năng lượng buổi học", data: [7.8, 5.1], color: "#1467c8" },
+        ],
+        yMax: 10,
+        unit: "điểm /10",
+      });
+    </script>
+  </body>
+</html>
