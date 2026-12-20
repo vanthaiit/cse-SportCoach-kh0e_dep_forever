@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý người dùng – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head flex-between">
+    <div>
+      <h1 class="page-title">👥 Quản lý người dùng</h1>
+      <p class="page-sub">Tạo, sửa, lưu trữ tài khoản giáo viên, học sinh và quản trị.</p>
+    </div>
+    <div class="flex">
+      <button class="btn primary" id="btn-new">➕ Thêm tài khoản</button>
+
+    </div>
+  </div>
+
+  <div class="filter-bar mb-2">
+    <div class="form-group" style="flex:1"><label for="f-search">Tìm tên / username</label><input type="text" id="f-search" placeholder="Nguyễn Văn An..."></div>
+    <div class="form-group"><label for="f-role">Vai trò</label><select id="f-role"><option value="">Tất cả</option><option value="student">Học sinh</option><option value="teacher">Giáo viên</option><option value="admin">Quản trị</option></select></div>
+    <div class="form-group"><label for="f-status">Trạng thái</label><select id="f-status"><option value="">Tất cả</option><option value="active">Hoạt động</option><option value="archived">Đã lưu trữ</option></select></div>
+  </div>
+
+  <div class="card"><div id="user-list"></div></div>
+</main>
+
+<!-- Modal user -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <div class="modal-header"><strong id="um-title">Thêm tài khoản</strong><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body">
+      <form id="user-form" novalidate>
+        <div class="form-group">
+          <label for="uf-name">Họ tên * <span class="muted">(≥3 ký tự)</span></label>
+          <input type="text" id="uf-name">
+          <div class="error-text">Họ tên cần ít nhất 3 ký tự.</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="uf-user">Tên đăng nhập * <span class="muted">(≥4 ký tự)</span></label>
+            <input type="text" id="uf-user">
+            <div class="error-text" id="err-uf-user">Tối thiểu 4 ký tự, không dấu, không khoảng trắng.</div>
+          </div>
+          <div class="form-group">
+            <label for="uf-email">Email *</label>
+            <input type="text" id="uf-email">
+            <div class="error-text" id="err-uf-email">Email chưa đúng định dạng.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="uf-role">Vai trò *</label>
+            <select id="uf-role"><option value="student">Học sinh</option><option value="teacher">Giáo viên</option><option value="admin">Quản trị</option></select>
+          </div>
+          <div class="form-group">
+            <label for="uf-pass">Mật khẩu * <span class="muted" id="pass-hint">(≥6 ký tự)</span></label>
+            <input type="password" id="uf-pass">
+            <div class="error-text">Mật khẩu cần ít nhất 6 ký tự.</div>
+          </div>
+        </div>
+        <div class="form-row hidden" id="student-fields">
+          <div class="form-group">
+            <label for="uf-grade">Khối lớp</label>
+            <select id="uf-grade"><option value="10">Khối 10</option><option value="11">Khối 11</option><option value="12">Khối 12</option></select>
+          </div>
+          <div class="form-group">
+            <label for="uf-class">Lớp</label>
+            <input type="text" id="uf-class" placeholder="10A1">
+            <div class="error-text">Vui lòng nhập lớp (ví dụ 10A1).</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="uf-status">Trạng thái</label>
+          <select id="uf-status"><option value="active">Hoạt động</option><option value="archived">Đã lưu trữ</option></select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" data-close>Hủy</button>
+      <button class="btn primary" id="uf-save">Lưu tài khoản</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/seed.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("admin-user-management.html");
+  const me = SC.session.requireRole("admin");
+
+  const listEl = document.getElementById("user-list");
+  const modal = document.getElementById("user-modal");
+  const form = document.getElementById("user-form");
+  const studentFields = document.getElementById("student-fields");
+  let editingId = null, usersCache = [];
+
+  function bindClose() {
+    modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal.classList.remove("open")));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+  }
+  bindClose();
+
+  document.getElementById("uf-role").addEventListener("change", e =>
+    studentFields.classList.toggle("hidden", e.target.value !== "student"));
+
+  function load() {
+    SC.setStatus(listEl, "loading");
+    SC.api.list("users").then(users => {
+      usersCache = users;
+      const q = document.getElementById("f-search").value.trim().toLowerCase();
+      const fr = document.getElementById("f-role").value;
+      const fst = document.getElementById("f-status").value;
+      const rows = users.filter(u =>
+        (!q || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)) &&
+        (!fr || u.role === fr) && (!fst || u.status === fst)
+      );
+      if (!rows.length) { SC.setStatus(listEl, "empty", "Không có tài khoản phù hợp bộ lọc."); return; }
+      SC.setStatus(listEl, "ready");
+      const roleBadge = { admin: ["red", "Quản trị"], teacher: ["blue", "Giáo viên"], student: ["green", "Học sinh"] };
+      listEl.innerHTML = `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Tên</th><th>Username</th><th>Email</th><th>Vai trò</th><th>Lớp/Khối</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>` + rows.map(u => {
+          const [rc, rl] = roleBadge[u.role] || ["gray", u.role];
+          const isAdminSelf = u.id === me.id;
+          return `<tr>
+            <td data-label="Tên">${SC.esc(u.name)}</td>
+            <td data-label="Username"><span class="kbd">${SC.esc(u.username)}</span></td>
+            <td data-label="Email">${SC.esc(u.email)}</td>
+            <td data-label="Vai trò"><span class="badge ${rc}">${rl}</span></td>
+            <td data-label="Lớp/Khối">${u.role === "student" ? SC.esc(u.class) + " (K" + u.grade + ")" : "—"}</td>
+            <td data-label="Trạng thái"><span class="badge ${u.status === "active" ? "green" : "gray"}">${u.status === "active" ? "Hoạt động" : "Đã lưu trữ"}</span></td>
+            <td data-label="Thao tác"><div class="table-actions">
+              <button class="btn ghost small" data-edit="${u.id}">✏️ Sửa</button>
+              <button class="btn ghost small" data-toggle="${u.id}" data-status="${u.status}">${u.status === "active" ? "🗄 Lưu trữ" : "♻️ Khôi phục"}</button>
+              ${isAdminSelf ? "" : `<button class="btn danger small" data-del="${u.id}">🗑 Xóa</button>`}
+            </div></td>
+          </tr>`;
+        }).join("") + `</tbody></table></div>`;
+
+      listEl.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+      listEl.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => {
+        const next = b.dataset.status === "active" ? "archived" : "active";
+        SC.api.update("users", b.dataset.toggle, { status: next })
+          .then(() => { SC.toast(next === "active" ? "Đã khôi phục tài khoản." : "Đã lưu trữ tài khoản.", "success"); load(); })
+          .catch(err => SC.toast(err.message, "error"));
+      }));
+      listEl.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+        if (confirm("Xóa vĩnh viễn tài khoản này?")) {
+          SC.api.remove("users", b.dataset.del)
+            .then(() => { SC.toast("Đã xóa tài khoản.", "success"); load(); })
+            .catch(err => SC.toast(err.message, "error"));
+        }
+      }));
+    }).catch(err => SC.setStatus(listEl, "error", err.message));
+  }
+
+  ["f-search", "f-role", "f-status"].forEach(id => document.getElementById(id).addEventListener("input", load));
+
+  function setInvalid(el, bad) { el.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  document.getElementById("btn-new").addEventListener("click", () => {
+    editingId = null;
+    form.reset();
+    studentFields.classList.remove("hidden");
+    document.getElementById("pass-hint").textContent = "(≥6 ký tự)";
+    document.getElementById("um-title").textContent = "Thêm tài khoản";
+    modal.classList.add("open");
+  });
+
+  function startEdit(id) {
+    SC.api.get("users", id).then(u => {
+      editingId = id;
+      document.getElementById("uf-name").value = u.name;
+      document.getElementById("uf-user").value = u.username;
+      document.getElementById("uf-email").value = u.email;
+      document.getElementById("uf-role").value = u.role;
+      document.getElementById("uf-pass").value = "";
+      document.getElementById("uf-status").value = u.status;
+      document.getElementById("uf-grade").value = String(u.grade || 10);
+      document.getElementById("uf-class").value = u.class || "";
+      studentFields.classList.toggle("hidden", u.role !== "student");
+      document.getElementById("pass-hint").textContent = "(để trống = giữ nguyên)";
+      document.getElementById("um-title").textContent = "Sửa tài khoản";
+      modal.classList.add("open");
+    });
+  }
+
+  document.getElementById("uf-save").addEventListener("click", () => {
+    const name = document.getElementById("uf-name").value.trim();
+    const username = document.getElementById("uf-user").value.trim();
+    const email = document.getElementById("uf-email").value.trim();
+    const pass = document.getElementById("uf-pass").value;
+    const role = document.getElementById("uf-role").value;
+    const klass = document.getElementById("uf-class").value.trim();
+
+    const userOk = /^[a-zA-Z0-9_.]{4,}$/.test(username);
+    const userDup = usersCache.some(u => u.username.toLowerCase() === username.toLowerCase() && u.id !== editingId);
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const emailDup = usersCache.some(u => u.email.toLowerCase() === email.toLowerCase() && u.id !== editingId);
+    const isEdit = !!editingId;
+
+    document.getElementById("err-uf-user").textContent = !userOk ? "Tối thiểu 4 ký tự, không dấu, không khoảng trắng." : userDup ? "Tên đăng nhập đã tồn tại." : "";
+    document.getElementById("err-uf-email").textContent = !emailOk ? "Email chưa đúng định dạng." : emailDup ? "Email đã được sử dụng." : "";
+
+    let ok = true;
+    ok = setInvalid(document.getElementById("uf-name"), name.length < 3) && ok;
+    ok = setInvalid(document.getElementById("uf-user"), !userOk || userDup) && ok;
+    ok = setInvalid(document.getElementById("uf-email"), !emailOk || emailDup) && ok;
+    ok = setInvalid(document.getElementById("uf-pass"), (!isEdit || pass !== "") && pass.length < 6) && ok;
+    if (role === "student") ok = setInvalid(document.getElementById("uf-class"), klass.length < 2) && ok;
+    if (!ok) { SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error"); return; }
+
+    const data = { name, username, email, role, status: document.getElementById("uf-status").value };
+    if (role === "student") { data.class = klass; data.grade = Number(document.getElementById("uf-grade").value); }
+    if (pass !== "") data.password = pass;
+
+    const task = editingId ? SC.api.update("users", editingId, data) : SC.api.create("users", data);
+    task.then(() => {
+      SC.toast(editingId ? "Đã cập nhật tài khoản!" : "Đã tạo tài khoản mới!", "success");
+      modal.classList.remove("open");
+      load();
+    }).catch(err => SC.toast(err.message, "error"))
+      .finally(() => { });
+  });
+
+  load();
+</script>
+</body>
+</html>
