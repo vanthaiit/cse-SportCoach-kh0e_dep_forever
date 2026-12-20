@@ -1,7 +1,9 @@
+/* SportCoach – Responsive rules */
 @media (max-width: 960px) {
   .cols-4 { grid-template-columns: repeat(2, 1fr); }
   .cols-3 { grid-template-columns: repeat(2, 1fr); }
 }
+
 @media (max-width: 760px) {
   .menu-toggle { display: inline-grid; }
   .topbar-inner { height: auto; padding: 10px 16px; flex-wrap: wrap; }
@@ -16,9 +18,49 @@
   .nav-link { padding: 11px 12px; }
 
   .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr; }
-   .container { padding: 16px 12px; }
+  .form-row { grid-template-columns: 1fr; }
+
+  .table-wrap { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+
+  /* table -> card style on small screens */
+  table.responsive-cards thead { display: none; }
+  table.responsive-cards tbody tr {
+    display: block; border-bottom: 1px solid var(--border); padding: 8px 10px;
+  }
+  table.responsive-cards td {
+    display: flex; justify-content: space-between; gap: 12px; border: none; padding: 5px 4px;
+  }
+  table.responsive-cards td::before {
+    content: attr(data-label); font-weight: 700; color: var(--text-2); font-size: .8rem;
+  }
+
+  .mp-controls { gap: 8px; }
+  .timer-display { font-size: 2rem; }
+  .container { padding: calc(16px * var(--site-space, 1)) calc(12px * var(--site-space, 1)); }
   .page-title { font-size: 1.25rem; }
 }
+
 @media (max-width: 480px) {
   .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr; }
+  .toast-container { left: 12px; right: 12px; }
+  .toast { min-width: 0; width: 100%; }
+  .modal { max-width: 100%; }
+}
+
+@media (max-width: 1080px) {
+  .icon-btn.menu-toggle { display: inline-grid; }
+  .topbar-inner { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
+  .nav-links { order: 3; flex-basis: 100%; display: none; flex-direction: column; align-items: stretch; }
+  .nav-links.open { display: flex; }
+  .nav-links.login-links { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; }
+  .login-links .nav-link { padding: 4px 8px; font-size: .82rem; }
+  .nav-menu > .nav-link { display: block; }
+  .nav-links .nav-panel { position: static; box-shadow: none; }
+}
+@media (max-width: 760px) {
+  .login-layout { grid-template-columns: 1fr; gap: 12px; max-width: 500px; padding-block: 16px; }
+  .login-hero { min-height: 165px; background-position: center 57%; }
+  .account-name { display: none; }
+  .topbar-inner { gap: 6px; }
+  .topbar-actions { gap: 4px; }
 }
