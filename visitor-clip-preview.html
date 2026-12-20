@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xem thử động tác – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">🎬 Xem thử video động tác</h1>
+    <p class="page-sub">Chọn môn thể thao và động tác để xem video MP4 và đọc từng bước kỹ thuật.</p>
+  </div>
+
+  <div class="card mb-2">
+    <div class="card-body filter-bar">
+      <div class="form-group">
+        <label for="sport-select">Môn thể thao</label>
+        <select id="sport-select"></select>
+      </div>
+      <div class="form-group">
+        <label for="move-select">Động tác kỹ thuật</label>
+        <select id="move-select"></select>
+      </div>
+    </div>
+  </div>
+
+  <div id="preview-state"></div>
+  <div class="grid cols-2" id="preview-grid" style="align-items:start">
+    <div id="player-box"></div>
+    <div class="card" id="move-info"></div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/modules/move-player.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("visitor-clip-preview.html");
+  const stateEl = document.getElementById("preview-state");
+  const sportSel = document.getElementById("sport-select");
+  const moveSel = document.getElementById("move-select");
+  const playerBox = document.getElementById("player-box");
+  const infoBox = document.getElementById("move-info");
+
+  function qs(name) {
+    return new URLSearchParams(location.search).get(name);
+  }
+
+  SC.setStatus(stateEl, "loading");
+  Promise.all([SC.api.list("sports", s => s.status === "active"), SC.api.list("moves", m => m.status === "active")])
+    .then(([sports, moves]) => {
+      SC.setStatus(stateEl, "ready");
+      window._moves = moves;
+      sportSel.innerHTML = sports.map(s => `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`).join("");
+      const fromUrl = qs("sport");
+      if (fromUrl && sports.some(s => s.id === fromUrl)) sportSel.value = fromUrl;
+      fillMoves();
+      sportSel.addEventListener("change", () => {
+        fillMoves();
+        history.replaceState(null, "", "visitor-clip-preview.html?sport=" + sportSel.value);
+      });
+      moveSel.addEventListener("change", showMove);
+    })
+    .catch(err => SC.setStatus(stateEl, "error", err.message));
+
+  function fillMoves() {
+    const ms = window._moves.filter(m => m.sportId === sportSel.value);
+    if (!ms.length) {
+      moveSel.innerHTML = "";
+      playerBox.innerHTML = "";
+      infoBox.innerHTML = "";
+      SC.setStatus(stateEl, "empty", "Môn này chưa có động tác mẫu.");
+      return;
+    }
+    SC.setStatus(stateEl, "ready");
+    moveSel.innerHTML = ms.map(m => `<option value="${m.id}">${SC.esc(m.name)}</option>`).join("");
+    showMove();
+  }
+
+  function showMove() {
+    const move = window._moves.find(m => m.id === moveSel.value);
+    if (!move) return;
+    SC.createMovePlayer(playerBox, move, { autoplay: true, loop: true });
+    infoBox.innerHTML = `
+      <div class="card-header"><div><div class="card-title">${SC.esc(move.name)}</div>
+      <span class="badge blue mt-1">⚡ ${SC.esc(move.level)}</span></div>
+      <span class="badge gray">👁 ${move.views} lượt xem</span></div>
+      <div class="card-body">
+        <p class="muted">${SC.esc(move.desc)}</p>
+        <h4 class="mt-2 mb-1">Các bước kỹ thuật</h4>
+        <ol class="mt-1" style="padding-left:20px">
+          ${move.steps.map((s, i) => `<li class="mb-1"><strong>Bước ${i + 1}:</strong> ${SC.esc(s.label)}</li>`).join("")}
+        </ol>
+        <p class="hint mt-2">Kéo thanh thời gian của video để xem lại động tác.</p>
+      </div>`;
+  }
+</script>
+</body>
+</html>
