@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hồ sơ cá nhân – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">👤 Hồ sơ cá nhân</h1>
+    <p class="page-sub">Thông tin tài khoản và đổi mật khẩu.</p>
+  </div>
+
+  <div class="grid cols-2" style="align-items:start">
+    <div class="card">
+      <div class="card-body" style="text-align:center">
+        <div style="width:80px;height:80px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:34px;font-weight:800;margin:0 auto 10px" id="pf-avatar">?</div>
+        <h2 id="pf-name">—</h2>
+        <div id="pf-role-badge" class="mt-1"></div>
+        <ul class="list-clean mt-2" style="text-align:left">
+          <li><span>Tên đăng nhập</span><span class="kbd" id="pf-username">—</span></li>
+          <li><span>Email</span><span id="pf-email">—</span></li>
+          <li><span>Lớp / Khối</span><span id="pf-class">—</span></li>
+          <li><span>Ngày tham gia</span><span id="pf-joined">—</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <div class="card mb-2">
+        <div class="card-header"><div class="card-title">✏️ Chỉnh sửa thông tin</div></div>
+        <div class="card-body">
+          <form id="profile-form" novalidate>
+            <div class="form-group">
+              <label for="pr-name">Họ tên *</label>
+              <input type="text" id="pr-name">
+              <div class="error-text">Họ tên cần ít nhất 3 ký tự.</div>
+            </div>
+            <div class="form-group">
+              <label for="pr-email">Email *</label>
+              <input type="text" id="pr-email">
+              <div class="error-text">Email chưa đúng định dạng.</div>
+            </div>
+            <button type="submit" class="btn primary">Lưu thông tin</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔒 Đổi mật khẩu</div></div>
+        <div class="card-body">
+          <form id="pass-form" novalidate>
+            <div class="form-group">
+              <label for="pw-old">Mật khẩu hiện tại *</label>
+              <input type="password" id="pw-old">
+              <div class="error-text" id="err-old">Vui lòng nhập mật khẩu hiện tại.</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pw-new">Mật khẩu mới * <span class="muted">(≥6 ký tự)</span></label>
+                <input type="password" id="pw-new">
+                <div class="error-text">Mật khẩu mới cần ít nhất 6 ký tự.</div>
+              </div>
+              <div class="form-group">
+                <label for="pw-new2">Xác nhận mật khẩu mới *</label>
+                <input type="password" id="pw-new2">
+                <div class="error-text">Mật khẩu xác nhận không khớp.</div>
+              </div>
+            </div>
+            <div class="flex-between">
+              <button type="submit" class="btn accent">Đổi mật khẩu</button>
+              <a href="forgot-password.html" class="small">Quên mật khẩu?</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/seed.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("profile.html");
+  const sessionUser = SC.session.requireRole();
+
+  const ROLE_BADGE = { admin: ["red", "Quản trị viên"], teacher: ["blue", "Giáo viên"], student: ["green", "Học sinh"] };
+  let fullUser = null;
+
+  function paint(u) {
+    fullUser = u;
+    document.getElementById("pf-avatar").textContent = u.name.charAt(0).toUpperCase();
+    document.getElementById("pf-name").textContent = u.name;
+    const [rc, rl] = ROLE_BADGE[u.role] || ["gray", u.role];
+    document.getElementById("pf-role-badge").innerHTML = `<span class="badge ${rc}">${rl}</span>`;
+    document.getElementById("pf-username").textContent = u.username;
+    document.getElementById("pf-email").textContent = u.email;
+    document.getElementById("pf-class").textContent = u.role === "student" ? u.class + " (Khối " + u.grade + ")" : "—";
+    document.getElementById("pf-joined").textContent = u.createdAt || "—";
+    document.getElementById("pr-name").value = u.name;
+    document.getElementById("pr-email").value = u.email;
+  }
+
+  SC.api.get("users", sessionUser.id).then(u => {
+    if (u) paint(u); else SC.session.logout();
+  }).catch(err => SC.toast(err.message, "error"));
+
+  function setInvalid(el, bad) { el.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  document.getElementById("profile-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("pr-name").value.trim();
+    const email = document.getElementById("pr-email").value.trim();
+    let ok = true;
+    ok = setInvalid(document.getElementById("pr-name"), name.length < 3) && ok;
+    ok = setInvalid(document.getElementById("pr-email"), !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && ok;
+    if (!ok) return;
+    SC.api.update("users", fullUser.id, { name, email }).then(updated => {
+      SC.session.login(updated); // cập nhật topbar
+      paint(updated);
+      SC.toast("Đã lưu thông tin hồ sơ!", "success");
+    }).catch(err => SC.toast(err.message, "error"));
+  });
+
+  document.getElementById("pass-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const oldP = document.getElementById("pw-old").value;
+    const newP = document.getElementById("pw-new").value;
+    const newP2 = document.getElementById("pw-new2").value;
+    const oldErr = document.getElementById("err-old");
+
+    oldErr.textContent = "Vui lòng nhập mật khẩu hiện tại.";
+    let ok = true;
+    if (!oldP) { document.getElementById("pw-old").closest(".form-group").classList.add("invalid"); ok = false; }
+    else {
+      oldErr.textContent = "Mật khẩu hiện tại chưa đúng.";
+      ok = setInvalid(document.getElementById("pw-old"), oldP !== fullUser?.password);
+    }
+    ok = setInvalid(document.getElementById("pw-new"), newP.length < 6) && ok;
+    ok = setInvalid(document.getElementById("pw-new2"), newP2 !== newP) && ok;
+    if (!ok) return;
+
+    SC.api.update("users", fullUser.id, { password: newP })
+      .then(updated => {
+        fullUser = updated;
+        SC.toast("Đã đổi mật khẩu thành công!", "success");
+        e.target.reset();
+      }).catch(err => {
+        oldErr.textContent = err.message;
+        oldErr.style.display = "block";
+        SC.toast(err.message, "error");
+      });
+  });
+</script>
+</body>
+</html>
