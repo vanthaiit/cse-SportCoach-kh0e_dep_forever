@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Góp ý môn thể thao – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">💬 Góp ý môn thể thao</h1>
+    <p class="page-sub">Bạn mong muốn trường bổ sung bài tập, thiết bị hay giờ tập cho môn nào? Hãy cho chúng tôi biết.</p>
+  </div>
+
+  <div class="grid cols-2" style="align-items:start">
+    <div class="card" id="send-card">
+      <div class="card-header"><div class="card-title">📝 Gửi góp ý</div></div>
+      <div class="card-body">
+        <form id="fb-form" novalidate>
+          <div class="form-group">
+            <label for="fb-name">Họ tên <span class="muted">(tùy chọn)</span></label>
+            <input type="text" id="fb-name" placeholder="Nếu muốn nhận phản hồi">
+            <div class="error-text">Họ tên quá dài (tối đa 60 ký tự).</div>
+          </div>
+          <div class="form-group">
+            <label for="fb-email">Email <span class="muted">(tùy chọn)</span></label>
+            <input type="text" id="fb-email" placeholder="email@example.com">
+            <div class="error-text">Email chưa đúng định dạng.</div>
+          </div>
+          <div class="form-group">
+            <label for="fb-sport">Môn thể thao *</label>
+            <select id="fb-sport"></select>
+            <div class="error-text">Vui lòng chọn môn thể thao.</div>
+          </div>
+          <div class="form-group">
+            <label for="fb-msg">Nội dung góp ý * <span class="muted" id="fb-count">(0/500)</span></label>
+            <textarea id="fb-msg" placeholder="Ví dụ: Mong bổ sung thêm giờ tập cầu lông buổi chiều cho khối 10..."></textarea>
+            <div class="error-text">Nội dung cần 10–500 ký tự.</div>
+          </div>
+          <button type="submit" class="btn primary">Gửi góp ý</button>
+
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📢 Góp ý gần đây</div></div>
+      <div id="fb-list"></div>
+    </div>
+  </div>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("visitor-sport-feedback.html");
+  const viewer = SC.session.getUser();
+  const canSend = !viewer || (viewer.role !== "teacher" && viewer.role !== "admin");
+  document.getElementById("send-card").hidden = !canSend;
+  if (!canSend) {
+    document.querySelector(".grid").classList.remove("cols-2");
+    document.querySelector(".page-sub").textContent = "Đọc các góp ý khách đã gửi cho nhà trường.";
+  }
+  const sportSel = document.getElementById("fb-sport");
+  const msgEl = document.getElementById("fb-msg");
+  const nameEl = document.getElementById("fb-name");
+  const emailEl = document.getElementById("fb-email");
+  const form = document.getElementById("fb-form");
+  const listEl = document.getElementById("fb-list");
+  const countEl = document.getElementById("fb-count");
+
+  let sports = [];
+
+  SC.setStatus(listEl, "loading");
+  SC.api.list("sports", s => s.status === "active").then(list => {
+    sports = list;
+    sportSel.innerHTML = `<option value="">— Chọn môn —</option>` + sports.map(s => `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`).join("");
+    loadFeedbacks();
+  }).catch(err => SC.setStatus(listEl, "error", err.message));
+
+  function loadFeedbacks() {
+    SC.setStatus(listEl, "loading");
+    SC.api.list("feedbacks").then(fbs => {
+      if (!fbs.length) { SC.setStatus(listEl, "empty", "Chưa có góp ý nào."); return; }
+      SC.setStatus(listEl, "ready");
+      listEl.innerHTML = `<ul class="list-clean" style="padding:6px 18px">` + fbs.slice().reverse().map(fb => {
+        const sp = sports.find(s => s.id === fb.sportId);
+        return `<li><div><strong>${SC.esc(fb.name || "Ẩn danh")}</strong>
+          <span class="badge blue" style="margin-left:6px">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</span>
+          <p class="muted small">${SC.esc(fb.message)}</p></div>
+          <span class="badge ${fb.status === "new" ? "amber" : "green"}">${fb.status === "new" ? "Mới" : "Đã xử lý"}</span></li>`;
+      }).join("") + `</ul>`;
+    }).catch(err => SC.setStatus(listEl, "error", err.message));
+  }
+
+  msgEl.addEventListener("input", () => {
+    countEl.textContent = `(${msgEl.value.length}/500)`;
+  });
+
+
+  function setInvalid(el, bad) {
+    el.closest(".form-group").classList.toggle("invalid", bad);
+    return !bad;
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!canSend) return;
+    const email = emailEl.value.trim();
+    const msg = msgEl.value.trim();
+    let ok = true;
+    ok = setInvalid(nameEl, nameEl.value.trim().length > 60) && ok;
+    ok = setInvalid(emailEl, email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && ok;
+    ok = setInvalid(sportSel, !sportSel.value) && ok;
+    ok = setInvalid(msgEl, msg.length < 10 || msg.length > 500) && ok;
+    if (!ok) { SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error"); return; }
+
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Đang gửi...";
+    SC.api.create("feedbacks", {
+      name: nameEl.value.trim(),
+      email: email,
+      sportId: sportSel.value,
+      message: msg,
+      status: "new"
+    }).then(() => {
+      SC.toast("Cảm ơn bạn! Góp ý đã được gửi cho nhà trường.", "success");
+      form.reset();
+      countEl.textContent = "(0/500)";
+      loadFeedbacks();
+    }).catch(err => {
+      SC.toast(err.message, "error");
+    }).finally(() => {
+      btn.disabled = false;
+      btn.textContent = "Gửi góp ý";
+    });
+  });
+</script>
+</body>
+</html>
