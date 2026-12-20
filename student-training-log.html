@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhật ký luyện tập – SportCoach</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .timer-card { text-align: center; }
+  .timer-card .timer-display { font-size: clamp(1.85rem, 2.6vw, 2.35rem); }
+  .timer-card .timer-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">⏱️ Nhật ký luyện tập</h1>
+    <p class="page-sub">Ghi lại quãng chạy và thời gian của mỗi buổi tập để theo dõi tiến bộ.</p>
+  </div>
+
+  <div class="grid cols-3 mb-2">
+    <div class="card timer-card"><div class="card-body">
+      <h3 class="card-title mb-1">⏳ Đồng hồ bấm giờ</h3>
+      <div class="timer-display" id="timer-display">00:00:00</div>
+      <div class="timer-actions">
+        <button class="btn primary small" id="timer-start">▶ Bắt đầu</button>
+        <button class="btn ghost small" id="timer-stop">⏸ Dừng</button>
+        <button class="btn ghost small" id="timer-reset">🔄 Reset</button>
+      </div>
+    </div></div>
+
+    <div class="card" style="grid-column: span 2">
+      <div class="card-header"><div class="card-title" id="form-title">➕ Thêm buổi tập</div></div>
+      <div class="card-body">
+        <form id="log-form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lf-date">Ngày tập *</label>
+              <input type="date" id="lf-date">
+              <div class="error-text">Ngày tập không được ở tương lai.</div>
+            </div>
+            <div class="form-group">
+              <label for="lf-sport">Môn *</label>
+              <select id="lf-sport"></select>
+              <div class="error-text">Vui lòng chọn môn.</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lf-dist">Quãng chạy (km) * <span class="muted">(0.1–50)</span></label>
+              <input type="number" id="lf-dist" step="0.1" min="0" placeholder="2.5">
+              <div class="error-text">Quãng chạy cần từ 0.1 đến 50 km.</div>
+            </div>
+            <div class="form-group">
+              <label for="lf-min">Thời gian (phút) * <span class="muted">(5–300)</span></label>
+              <input type="number" id="lf-min" min="0" placeholder="45">
+              <div class="error-text">Thời gian từ 5 đến 300 phút.</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lf-int">Cường độ *</label>
+            <select id="lf-int">
+              <option>Nhẹ</option><option selected>Trung bình</option><option>Cao</option><option>Rất cao</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lf-note">Ghi chú <span class="muted">(≤200 ký tự)</span></label>
+            <textarea id="lf-note" placeholder="Cảm giác sau buổi tập, kỹ thuật đã luyện..."></textarea>
+            <div class="error-text">Ghi chú tối đa 200 ký tự.</div>
+          </div>
+          <button type="submit" class="btn primary" id="log-submit">Thêm buổi tập</button>
+          <button type="button" class="btn ghost hidden" id="log-cancel">Hủy sửa</button>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="filter-bar">
+      <div class="form-group">
+        <label for="filter-sport">Môn</label>
+        <select id="filter-sport"><option value="">Tất cả môn</option></select>
+      </div>
+      <div class="form-group">
+        <label for="filter-month">Tháng</label>
+        <select id="filter-month"><option value="">Tất cả</option></select>
+      </div>
+    </div>
+    <div class="card"><div id="log-list"></div></div>
+  </section>
+</main>
+
+<script src="js/seed.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+  SC.renderShell("student-training-log.html");
+  const user = SC.session.requireRole("student");
+
+  const listEl = document.getElementById("log-list");
+  const form = document.getElementById("log-form");
+  const submitBtn = document.getElementById("log-submit");
+  const cancelBtn = document.getElementById("log-cancel");
+  const formTitle = document.getElementById("form-title");
+  let sports = [], editingId = null;
+
+  // ----- đồng hồ bấm giờ -----
+  let timerSec = 0, timerInt = null;
+  const timerDisplay = document.getElementById("timer-display");
+  const fmt = s => {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return [h, m, sec].map(v => String(v).padStart(2, "0")).join(":");
+  };
+  document.getElementById("timer-start").addEventListener("click", () => {
+    if (timerInt) return;
+    timerInt = setInterval(() => { timerSec++; timerDisplay.textContent = fmt(timerSec); }, 1000);
+    timerDisplay.classList.add("running");
+    SC.toast("Đồng hồ đã chạy! Tập xong nhớ bấm Dừng nhé.", "info");
+  });
+  document.getElementById("timer-stop").addEventListener("click", () => {
+    if (timerInt) {
+      clearInterval(timerInt);
+      timerInt = null;
+      timerDisplay.classList.remove("running");
+      SC.toast("Đã dừng đồng hồ tại " + fmt(timerSec) + ".", "info");
+    }
+  });
+  document.getElementById("timer-reset").addEventListener("click", () => {
+    if (timerInt) { clearInterval(timerInt); timerInt = null; timerDisplay.classList.remove("running"); }
+    timerSec = 0; timerDisplay.textContent = "00:00:00";
+  });
+
+  // ----- load data -----
+  SC.api.list("sports").then(list => {
+    sports = list;
+    const opts = sports.map(s => `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`).join("");
+    document.getElementById("lf-sport").innerHTML = opts;
+    document.getElementById("filter-sport").innerHTML = `<option value="">Tất cả môn</option>` + opts;
+    document.getElementById("filter-sport").addEventListener("change", loadLogs);
+    document.getElementById("filter-month").addEventListener("change", loadLogs);
+    loadLogs();
+  });
+
+  const months = ["2026-10", "2026-11", "2026-12"];
+  document.getElementById("filter-month").innerHTML = `<option value="">Tất cả</option>` +
+    months.map(m => `<option value="${m}">Tháng ${m.slice(5)}/20${m.slice(2, 4)}</option>`).join("");
+
+  function loadLogs() {
+    SC.setStatus(listEl, "loading");
+    SC.api.list("trainingLogs", t => t.studentId === user.id).then(all => {
+      const fs = document.getElementById("filter-sport").value;
+      const fm = document.getElementById("filter-month").value;
+      let rows = all.filter(l => (!fs || l.sportId === fs) && (!fm || l.date.startsWith(fm)));
+      rows.sort((a, b) => b.date.localeCompare(a.date));
+      if (!rows.length) { SC.setStatus(listEl, "empty", "Chưa có buổi tập nào phù hợp bộ lọc. Thêm buổi đầu tiên nhé!"); return; }
+      SC.setStatus(listEl, "ready");
+      listEl.innerHTML = `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Ngày</th><th>Môn</th><th>Quãng chạy</th><th>Phút</th><th>Cường độ</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+        <tbody>` + rows.map(l => {
+          const sp = sports.find(s => s.id === l.sportId);
+          const intBadge = { "Nhẹ": "gray", "Trung bình": "blue", "Cao": "amber", "Rất cao": "red" }[l.intensity] || "gray";
+          return `<tr>
+            <td data-label="Ngày">${SC.esc(l.date)}</td>
+            <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+            <td data-label="Quãng chạy">${l.distanceKm} km</td>
+            <td data-label="Phút">${l.minutes}'</td>
+            <td data-label="Cường độ"><span class="badge ${intBadge}">${SC.esc(l.intensity)}</span></td>
+            <td data-label="Ghi chú" class="muted small">${SC.esc(l.note)}</td>
+            <td data-label="Thao tác"><div class="table-actions">
+              <button class="btn ghost small" data-edit="${l.id}">✏️ Sửa</button>
+              <button class="btn danger small" data-del="${l.id}">🗑 Xóa</button>
+            </div></td>
+          </tr>`;
+        }).join("") + `</tbody></table></div>`;
+
+      listEl.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+      listEl.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+        if (confirm("Xóa buổi tập này khỏi nhật ký?")) {
+          SC.api.remove("trainingLogs", b.dataset.del)
+            .then(() => { SC.toast("Đã xóa buổi tập.", "success"); loadLogs(); })
+            .catch(err => SC.toast(err.message, "error"));
+        }
+      }));
+    }).catch(err => SC.setStatus(listEl, "error", err.message));
+  }
+
+  function setInvalid(el, bad) { el.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  function startEdit(id) {
+    SC.api.get("trainingLogs", id).then(l => {
+      editingId = id;
+      document.getElementById("lf-date").value = l.date;
+      document.getElementById("lf-sport").value = l.sportId;
+      document.getElementById("lf-dist").value = l.distanceKm;
+      document.getElementById("lf-min").value = l.minutes;
+      document.getElementById("lf-int").value = l.intensity;
+      document.getElementById("lf-note").value = l.note;
+      formTitle.textContent = "✏️ Sửa buổi tập " + l.date;
+      submitBtn.textContent = "Cập nhật buổi tập";
+      cancelBtn.classList.remove("hidden");
+      document.getElementById("lf-date").closest(".card").scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  cancelBtn.addEventListener("click", resetForm);
+  function resetForm() {
+    editingId = null;
+    form.reset();
+    formTitle.textContent = "➕ Thêm buổi tập";
+    submitBtn.textContent = "Thêm buổi tập";
+    cancelBtn.classList.add("hidden");
+    form.querySelectorAll(".form-group").forEach(g => g.classList.remove("invalid"));
+  }
+
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const date = document.getElementById("lf-date").value;
+    const dist = parseFloat(document.getElementById("lf-dist").value);
+    const min = parseInt(document.getElementById("lf-min").value, 10);
+    const note = document.getElementById("lf-note").value;
+
+    let ok = true;
+    ok = setInvalid(document.getElementById("lf-date"), !date || date > new Date().toISOString().slice(0, 10)) && ok;
+    ok = setInvalid(document.getElementById("lf-sport"), !document.getElementById("lf-sport").value) && ok;
+    ok = setInvalid(document.getElementById("lf-dist"), !(dist >= 0.1 && dist <= 50)) && ok;
+    ok = setInvalid(document.getElementById("lf-min"), !(min >= 5 && min <= 300)) && ok;
+    ok = setInvalid(document.getElementById("lf-note"), note.length > 200) && ok;
+    if (!ok) { SC.toast("Vui lòng kiểm tra lại các trường bị đánh dấu đỏ.", "error"); return; }
+
+    const data = {
+      studentId: user.id, date,
+      sportId: document.getElementById("lf-sport").value,
+      distanceKm: dist, minutes: min,
+      intensity: document.getElementById("lf-int").value,
+      note: note.trim(), status: "completed"
+    };
+    submitBtn.disabled = true;
+    const task = editingId ? SC.api.update("trainingLogs", editingId, data) : SC.api.create("trainingLogs", data);
+    task.then(() => {
+      SC.toast(editingId ? "Đã cập nhật buổi tập!" : "Đã thêm buổi tập mới! 💪", "success");
+      resetForm();
+      loadLogs();
+    }).catch(err => SC.toast(err.message, "error"))
+      .finally(() => { submitBtn.disabled = false; });
+  });
+</script>
+</body>
+</html>
