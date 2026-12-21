@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nhiệm vụ quay video & BXH – SportCoach</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/responsive.css" />
+    <style>
+      .video-preview {
+        width: 100%;
+        max-height: 280px;
+        border-radius: var(--radius-sm);
+        background: #000;
+        display: block;
+        margin-bottom: 12px;
+      }
+      .rank-top1 {
+        background: rgba(255, 215, 0, 0.12);
+      }
+      .rank-top2 {
+        background: rgba(192, 192, 192, 0.12);
+      }
+      .rank-top3 {
+        background: rgba(205, 127, 50, 0.12);
+      }
+      .bonus-pill {
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="page-head flex-between" style="flex-wrap: wrap; gap: 12px">
+        <div>
+          <h1 class="page-title">
+            🎬 Nhiệm vụ quay video & Bảng xếp hạng Top 10
+          </h1>
+          <p class="page-sub">
+            Tạo nhiệm vụ thực hành sau giờ học lý thuyết, chấm video học sinh
+            nộp và tổng hợp điểm cộng thi cho Top 10 (tối đa +2.0đ, mỗi bậc
+            0.2đ).
+          </p>
+        </div>
+        <button class="btn primary" id="btn-new-task">
+          ➕ Tạo nhiệm vụ mới
+        </button>
+      </div>
+
+      <div id="stats-state"></div>
+      <div class="grid cols-4" id="stats-grid"></div>
+
+      <div class="tabs section" role="tablist">
+        <button type="button" class="tab active" data-tab="submissions">
+          🎥 Video học sinh nộp
+          <span
+            class="badge amber"
+            id="pending-count-badge"
+            style="margin-left: 4px"
+            >0</span
+          >
+        </button>
+        <button type="button" class="tab" data-tab="tasks">
+          📋 Quản lý nhiệm vụ
+        </button>
+        <button type="button" class="tab" data-tab="leaderboard">
+          🏆 Bảng xếp hạng Top 10
+        </button>
+      </div>
+
+      <!-- TAB 1: Video học sinh nộp -->
+      <section id="pane-submissions">
+        <div class="filter-bar mb-2">
+          <div class="form-group" style="min-width: 220px">
+            <label for="fs-task">Nhiệm vụ</label
+            ><select id="fs-task">
+              <option value="">Tất cả nhiệm vụ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fs-class">Lớp</label
+            ><select id="fs-class">
+              <option value="">Tất cả lớp</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fs-status">Trạng thái</label
+            ><select id="fs-status">
+              <option value="">Tất cả</option>
+              <option value="pending">Chờ chấm</option>
+              <option value="graded">Đã chấm</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1">
+            <label for="fs-search">Tìm học sinh</label
+            ><input type="text" id="fs-search" placeholder="Tên học sinh..." />
+          </div>
+        </div>
+        <div class="card"><div id="sub-list"></div></div>
+      </section>
+
+      <!-- TAB 2: Quản lý nhiệm vụ -->
+      <section id="pane-tasks" class="hidden">
+        <div class="card"><div id="task-list"></div></div>
+      </section>
+
+      <!-- TAB 3: Bảng xếp hạng Top 10 -->
+      <section id="pane-leaderboard" class="hidden">
+        <div class="notice ok mb-2">
+          🏆 <strong>Quy tắc cộng điểm thi:</strong> Học sinh lọt
+          <strong>Top 10</strong> trên bảng xếp hạng sẽ được cộng thêm điểm vào
+          điểm thi — <strong>Hạng 1: +2.0đ</strong>, giảm
+          <strong>0.2đ</strong> mỗi bậc hạng cho đến
+          <strong>Hạng 10: +0.2đ</strong> (từ hạng 11 trở đi: +0.0đ).
+        </div>
+        <div class="filter-bar mb-2">
+          <div class="form-group" style="min-width: 260px">
+            <label for="lb-task">Phạm vi xếp hạng</label>
+            <select id="lb-task">
+              <option value="">Tổng hợp tất cả nhiệm vụ</option>
+            </select>
+          </div>
+        </div>
+        <div class="card"><div id="lb-list"></div></div>
+      </section>
+    </main>
+
+    <!-- Modal tạo / sửa nhiệm vụ -->
+    <div class="modal-overlay" id="task-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <strong id="tm-title-head">Tạo nhiệm vụ quay video mới</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="tm-title">Tiêu đề nhiệm vụ *</label>
+            <input
+              type="text"
+              id="tm-title"
+              placeholder="VD: Thực hành động tác phát cầu cao sâu..."
+            />
+            <div class="error-text">Vui lòng nhập tiêu đề ít nhất 5 ký tự.</div>
+          </div>
+          <div class="grid cols-2">
+            <div class="form-group">
+              <label for="tm-sport">Môn học *</label>
+              <select id="tm-sport"></select>
+            </div>
+            <div class="form-group">
+              <label for="tm-move">Động tác lý thuyết vừa học</label>
+              <select id="tm-move">
+                <option value="">— Không gắn động tác cụ thể —</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid cols-3">
+            <div class="form-group">
+              <label for="tm-class">Lớp áp dụng</label>
+              <select id="tm-class"></select>
+            </div>
+            <div class="form-group">
+              <label for="tm-due">Hạn nộp *</label>
+              <input type="date" id="tm-due" />
+              <div class="error-text">Vui lòng chọn hạn nộp.</div>
+            </div>
+            <div class="form-group">
+              <label for="tm-status">Trạng thái</label>
+              <select id="tm-status">
+                <option value="open">Đang mở</option>
+                <option value="closed">Đã đóng</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="tm-desc"
+              >Yêu cầu thực hành & hướng dẫn quay video *</label
+            >
+            <textarea
+              id="tm-desc"
+              rows="3"
+              placeholder="Mô tả góc quay, số lần thực hiện động tác, lưu ý kỹ thuật..."
+            ></textarea>
+            <div class="error-text">Vui lòng nhập mô tả ít nhất 10 ký tự.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="tm-save">Lưu nhiệm vụ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal xem video & chấm điểm -->
+    <div class="modal-overlay" id="grade-modal">
+      <div class="modal" style="max-width: 640px">
+        <div class="modal-header">
+          <strong>Xem video & Chấm điểm</strong
+          ><button class="icon-btn" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1">
+            <strong id="gm-student"></strong> —
+            <span class="badge blue" id="gm-task"></span>
+          </p>
+          <video
+            id="gm-video"
+            class="video-preview"
+            controls
+            playsinline
+          ></video>
+          <div
+            class="notice info mb-2"
+            id="gm-note"
+            style="font-size: 0.9rem"
+          ></div>
+          <div class="form-group">
+            <label for="gm-score"
+              >Điểm thực hành * <span class="muted">(0 – 10)</span></label
+            >
+            <input
+              type="number"
+              id="gm-score"
+              step="0.1"
+              min="0"
+              max="10"
+              placeholder="VD: 8.5"
+            />
+            <div class="error-text">Điểm phải nằm trong khoảng 0 – 10.</div>
+          </div>
+          <div class="form-group">
+            <label for="gm-comment"
+              >Nhận xét của giáo viên *
+              <span class="muted">(≥ 10 ký tự)</span></label
+            >
+            <textarea
+              id="gm-comment"
+              rows="3"
+              placeholder="Nhận xét về tư thế, điểm chạm, nhịp động tác và hướng cải thiện..."
+            ></textarea>
+            <div class="error-text">Nhận xét cần ít nhất 10 ký tự.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn ghost" data-close>Hủy</button>
+          <button class="btn primary" id="gm-save">
+            ✅ Lưu điểm & Cập nhật BXH
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/seed.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+      SC.renderShell("teacher-video-tasks.html");
+      const teacher = SC.session.requireRole("teacher");
+
+      const statsState = document.getElementById("stats-state");
+      const statsGrid = document.getElementById("stats-grid");
+      const subListEl = document.getElementById("sub-list");
+      const taskListEl = document.getElementById("task-list");
+      const lbListEl = document.getElementById("lb-list");
+      const taskModal = document.getElementById("task-modal");
+      const gradeModal = document.getElementById("grade-modal");
+      const gmVideo = document.getElementById("gm-video");
+
+      let sports = [],
+        moves = [],
+        users = [],
+        tasks = [],
+        submissions = [];
+      let editingTaskId = null;
+      let gradingSubId = null;
+
+      function bindModalClose(modal, onClose) {
+        modal.querySelectorAll("[data-close]").forEach((b) =>
+          b.addEventListener("click", () => {
+            modal.classList.remove("open");
+            if (onClose) onClose();
+          }),
+        );
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            modal.classList.remove("open");
+            if (onClose) onClose();
+          }
+        });
+      }
+      bindModalClose(taskModal);
+      bindModalClose(gradeModal, () => {
+        gmVideo.pause();
+        gmVideo.removeAttribute("src");
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      function switchTab(name) {
+        document
+          .querySelectorAll(".tab[data-tab]")
+          .forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+        ["submissions", "tasks", "leaderboard"].forEach((k) => {
+          document
+            .getElementById("pane-" + k)
+            .classList.toggle("hidden", k !== name);
+        });
+      }
+
+      function rankMedal(rank) {
+        if (rank === 1) return "🥇 #1";
+        if (rank === 2) return "🥈 #2";
+        if (rank === 3) return "🥉 #3";
+        return "#" + rank;
+      }
+
+      function populateMovesSelect(sportId, selectedMoveId) {
+        const filtered = moves.filter((m) => !sportId || m.sportId === sportId);
+        document.getElementById("tm-move").innerHTML =
+          `<option value="">— Không gắn động tác cụ thể —</option>` +
+          filtered
+            .map((m) => `<option value="${m.id}">${SC.esc(m.name)}</option>`)
+            .join("");
+        if (selectedMoveId)
+          document.getElementById("tm-move").value = selectedMoveId;
+      }
+
+      function init() {
+        Promise.all([
+          SC.api.list("sports"),
+          SC.api.list("moves"),
+          SC.api.list("users"),
+        ]).then(([sp, mv, us]) => {
+          sports = sp;
+          moves = mv;
+          users = us;
+
+          document.getElementById("tm-sport").innerHTML = sp
+            .map(
+              (s) =>
+                `<option value="${s.id}">${s.icon} ${SC.esc(s.name)}</option>`,
+            )
+            .join("");
+          document
+            .getElementById("tm-sport")
+            .addEventListener("change", (e) =>
+              populateMovesSelect(e.target.value),
+            );
+          populateMovesSelect(sp[0] ? sp[0].id : "");
+
+          const classes = [
+            ...new Set(
+              us
+                .filter(
+                  (u) => u.role === "student" && u.class && u.class !== "—",
+                )
+                .map((u) => u.class),
+            ),
+          ].sort();
+          const classOpts = classes
+            .map((c) => `<option value="${SC.esc(c)}">${SC.esc(c)}</option>`)
+            .join("");
+          document.getElementById("fs-class").innerHTML =
+            `<option value="">Tất cả lớp</option>` + classOpts;
+          document.getElementById("tm-class").innerHTML =
+            `<option value="Tất cả">Tất cả các lớp</option>` + classOpts;
+
+          ["fs-task", "fs-class", "fs-status", "fs-search"].forEach((id) =>
+            document
+              .getElementById(id)
+              .addEventListener("input", renderSubmissions),
+          );
+          document
+            .getElementById("lb-task")
+            .addEventListener("change", renderLeaderboard);
+          document
+            .getElementById("btn-new-task")
+            .addEventListener("click", () => openTaskModal(null));
+          document
+            .getElementById("tm-save")
+            .addEventListener("click", saveTask);
+          document
+            .getElementById("gm-save")
+            .addEventListener("click", saveGrade);
+
+          window.addEventListener("storage", (e) => {
+            if (e.key === "sportcoach_db_v2") loadAll();
+          });
+          loadAll();
+        });
+      }
+
+      function loadAll() {
+        SC.setStatus(statsState, "loading");
+        SC.setStatus(subListEl, "loading");
+        SC.setStatus(taskListEl, "loading");
+        SC.setStatus(lbListEl, "loading");
+
+        Promise.all([
+          SC.api.list("videoTasks"),
+          SC.api.list("videoSubmissions"),
+          SC.api.list("users"),
+        ])
+          .then(([tks, subs, us]) => {
+            tasks = tks.sort((a, b) =>
+              (b.createdAt || "").localeCompare(a.createdAt || ""),
+            );
+            submissions = subs.sort((a, b) =>
+              (b.submittedAt || "").localeCompare(a.submittedAt || ""),
+            );
+            users = us;
+
+            // Đồng bộ dropdown chọn nhiệm vụ
+            const curFsTask = document.getElementById("fs-task").value;
+            const curLbTask = document.getElementById("lb-task").value;
+            const taskOpts = tasks
+              .map((t) => {
+                const sp = sports.find((s) => s.id === t.sportId);
+                return `<option value="${t.id}">${sp ? sp.icon + " " : ""}${SC.esc(t.title)}</option>`;
+              })
+              .join("");
+            document.getElementById("fs-task").innerHTML =
+              `<option value="">Tất cả nhiệm vụ</option>` + taskOpts;
+            document.getElementById("lb-task").innerHTML =
+              `<option value="">Tổng hợp tất cả nhiệm vụ</option>` + taskOpts;
+            if (tasks.some((t) => t.id === curFsTask))
+              document.getElementById("fs-task").value = curFsTask;
+            if (tasks.some((t) => t.id === curLbTask))
+              document.getElementById("lb-task").value = curLbTask;
+
+            const openTasks = tasks.filter((t) => t.status === "open").length;
+            const pendingSubs = submissions.filter(
+              (s) => s.status === "pending",
+            ).length;
+            const gradedSubs = submissions.filter(
+              (s) => s.status === "graded",
+            ).length;
+            const top10Count = Math.min(
+              10,
+              SC.buildVideoLeaderboard(submissions, users).length,
+            );
+
+            document.getElementById("pending-count-badge").textContent =
+              pendingSubs;
+            SC.setStatus(statsState, "ready");
+            statsGrid.innerHTML = `
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${openTasks}</div><div class="stat-label">Nhiệm vụ đang mở</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${pendingSubs}</div><div class="stat-label">Video chờ chấm</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${gradedSubs}</div><div class="stat-label">Video đã chấm</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${top10Count}/10</div><div class="stat-label">Học sinh trong Top 10</div></div></div>`;
+
+            renderSubmissions();
+            renderTasks();
+            renderLeaderboard();
+          })
+          .catch((err) => {
+            SC.setStatus(statsState, "error", err.message);
+            SC.setStatus(subListEl, "error", err.message);
+          });
+      }
+
+      function renderSubmissions() {
+        const fTask = document.getElementById("fs-task").value;
+        const fClass = document.getElementById("fs-class").value;
+        const fStatus = document.getElementById("fs-status").value;
+        const q = document
+          .getElementById("fs-search")
+          .value.trim()
+          .toLowerCase();
+
+        const rows = submissions.filter((s) => {
+          const u = users.find((x) => x.id === s.studentId);
+          return (
+            (!fTask || s.taskId === fTask) &&
+            (!fClass || (u && u.class === fClass)) &&
+            (!fStatus || s.status === fStatus) &&
+            (!q || (u && u.name.toLowerCase().includes(q)))
+          );
+        });
+
+        if (!rows.length) {
+          SC.setStatus(
+            subListEl,
+            "empty",
+            "Chưa có video bài nộp nào phù hợp bộ lọc.",
+          );
+          return;
+        }
+        SC.setStatus(subListEl, "ready");
+        subListEl.innerHTML =
+          `<div class="table-wrap"><table class="responsive-cards">
+      <thead><tr><th>Học sinh</th><th>Lớp</th><th>Nhiệm vụ</th><th>Video</th><th>Ngày nộp</th><th>Điểm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>` +
+          rows
+            .map((s) => {
+              const u = users.find((x) => x.id === s.studentId);
+              const tk = tasks.find((x) => x.id === s.taskId);
+              const sp = tk && sports.find((x) => x.id === tk.sportId);
+              return `<tr>
+          <td data-label="Học sinh"><strong>${u ? SC.esc(u.name) : "—"}</strong></td>
+          <td data-label="Lớp">${u && u.class ? SC.esc(u.class) : "—"}</td>
+          <td data-label="Nhiệm vụ">${sp ? sp.icon + " " : ""}${tk ? SC.esc(tk.title) : "—"}</td>
+          <td data-label="Video"><span class="muted">🎬 ${SC.esc(s.videoName || "video.mp4")}</span></td>
+          <td data-label="Ngày nộp">${SC.esc(s.submittedAt || "—")}</td>
+          <td data-label="Điểm"><strong>${s.status === "graded" ? Number(s.score).toFixed(1) : "—"}</strong></td>
+          <td data-label="Trạng thái"><span class="badge ${s.status === "graded" ? "green" : "amber"}">${s.status === "graded" ? "Đã chấm" : "Chờ chấm"}</span></td>
+          <td data-label="Thao tác"><button class="btn primary small" data-grade="${s.id}">${s.status === "graded" ? "✏️ Sửa điểm" : "▶ Xem & Chấm"}</button></td>
+        </tr>`;
+            })
+            .join("") +
+          `</tbody></table></div>`;
+
+        subListEl
+          .querySelectorAll("[data-grade]")
+          .forEach((btn) =>
+            btn.addEventListener("click", () =>
+              openGradeModal(btn.dataset.grade),
+            ),
+          );
+      }
+
+      function renderTasks() {
+        if (!tasks.length) {
+          SC.setStatus(
+            taskListEl,
+            "empty",
+            "Chưa có nhiệm vụ nào. Hãy tạo nhiệm vụ quay video đầu tiên!",
+          );
+          return;
+        }
+        SC.setStatus(taskListEl, "ready");
+        taskListEl.innerHTML =
+          `<div class="table-wrap"><table class="responsive-cards">
+      <thead><tr><th>Nhiệm vụ</th><th>Môn</th><th>Lớp</th><th>Hạn nộp</th><th>Bài nộp</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>` +
+          tasks
+            .map((t) => {
+              const sp = sports.find((s) => s.id === t.sportId);
+              const mv = moves.find((m) => m.id === t.moveId);
+              const totalSub = submissions.filter(
+                (s) => s.taskId === t.id,
+              ).length;
+              const pendingSub = submissions.filter(
+                (s) => s.taskId === t.id && s.status === "pending",
+              ).length;
+              return `<tr>
+          <td data-label="Nhiệm vụ">
+            <strong>${SC.esc(t.title)}</strong>
+            ${mv ? `<div class="muted" style="font-size:.82rem">Động tác: ${SC.esc(mv.name)}</div>` : ""}
+          </td>
+          <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+          <td data-label="Lớp">${SC.esc(t.class || "Tất cả")}</td>
+          <td data-label="Hạn nộp">${SC.esc(t.dueDate || "—")}</td>
+          <td data-label="Bài nộp"><strong>${totalSub}</strong> bài ${pendingSub ? `<span class="badge amber">${pendingSub} chờ chấm</span>` : ""}</td>
+          <td data-label="Trạng thái"><span class="badge ${t.status === "open" ? "green" : "gray"}">${t.status === "open" ? "Đang mở" : "Đã đóng"}</span></td>
+          <td data-label="Thao tác">
+            <div class="table-actions">
+              <button class="btn ghost small" data-view-subs="${t.id}" title="Xem bài nộp">🎥 Bài nộp</button>
+              <button class="btn ghost small" data-edit-task="${t.id}">✏️ Sửa</button>
+              <button class="btn ghost small" data-toggle-task="${t.id}">${t.status === "open" ? "🔒 Đóng" : "🔓 Mở"}</button>
+              <button class="btn danger small" data-del-task="${t.id}">🗑️</button>
+            </div>
+          </td>
+        </tr>`;
+            })
+            .join("") +
+          `</tbody></table></div>`;
+
+        taskListEl.querySelectorAll("[data-view-subs]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            document.getElementById("fs-task").value = btn.dataset.viewSubs;
+            switchTab("submissions");
+            renderSubmissions();
+          }),
+        );
+        taskListEl
+          .querySelectorAll("[data-edit-task]")
+          .forEach((btn) =>
+            btn.addEventListener("click", () =>
+              openTaskModal(btn.dataset.editTask),
+            ),
+          );
+        taskListEl.querySelectorAll("[data-toggle-task]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const tk = tasks.find((x) => x.id === btn.dataset.toggleTask);
+            if (!tk) return;
+            const next = tk.status === "open" ? "closed" : "open";
+            SC.api.update("videoTasks", tk.id, { status: next }).then(() => {
+              SC.toast(
+                next === "open" ? "Đã mở lại nhiệm vụ." : "Đã đóng nhiệm vụ.",
+                "success",
+              );
+              loadAll();
+            });
+          }),
+        );
+        taskListEl.querySelectorAll("[data-del-task]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            if (
+              !confirm(
+                "Xóa nhiệm vụ này? Các bài nộp gắn với nhiệm vụ sẽ không còn hiển thị trong danh sách nhiệm vụ.",
+              )
+            )
+              return;
+            SC.api.remove("videoTasks", btn.dataset.delTask).then(() => {
+              SC.toast("Đã xóa nhiệm vụ.", "success");
+              loadAll();
+            });
+          }),
+        );
+      }
+
+      function renderLeaderboard() {
+        const taskId = document.getElementById("lb-task").value;
+        const rows = SC.buildVideoLeaderboard(submissions, users, { taskId });
+        if (!rows.length) {
+          SC.setStatus(
+            lbListEl,
+            "empty",
+            "Chưa có bài video nào được chấm để xếp hạng.",
+          );
+          return;
+        }
+        SC.setStatus(lbListEl, "ready");
+        lbListEl.innerHTML =
+          `<div class="table-wrap"><table class="responsive-cards">
+      <thead><tr><th>Hạng</th><th>Học sinh</th><th>Lớp</th><th>${taskId ? "Điểm bài" : "Điểm TB"}</th>${taskId ? "" : "<th>Số bài đã chấm</th>"}<th>Điểm cộng thi</th><th>Trạng thái Top 10</th></tr></thead>
+      <tbody>` +
+          rows
+            .map((r) => {
+              const cls =
+                r.rank === 1
+                  ? "rank-top1"
+                  : r.rank === 2
+                    ? "rank-top2"
+                    : r.rank === 3
+                      ? "rank-top3"
+                      : "";
+              return `<tr class="${cls}">
+          <td data-label="Hạng"><strong>${rankMedal(r.rank)}</strong></td>
+          <td data-label="Học sinh"><strong>${SC.esc(r.name)}</strong></td>
+          <td data-label="Lớp">${SC.esc(r.className)}</td>
+          <td data-label="${taskId ? "Điểm bài" : "Điểm TB"}"><strong>${r.displayScore.toFixed(1)}</strong></td>
+          ${taskId ? "" : `<td data-label="Số bài đã chấm">${r.count} bài</td>`}
+          <td data-label="Điểm cộng thi">${
+            r.bonus > 0
+              ? `<span class="badge green bonus-pill">+${r.bonus.toFixed(1)} đ</span>`
+              : `<span class="muted">+0.0 đ</span>`
+          }</td>
+          <td data-label="Trạng thái Top 10">${
+            r.inTop10
+              ? `<span class="badge blue">🏅 Top 10 cộng điểm</span>`
+              : `<span class="badge gray">Ngoài Top 10</span>`
+          }</td>
+        </tr>`;
+            })
+            .join("") +
+          `</tbody></table></div>`;
+      }
+
+      function openTaskModal(id) {
+        editingTaskId = id;
+        const tk = id ? tasks.find((x) => x.id === id) : null;
+        document.getElementById("tm-title-head").textContent = tk
+          ? "Chỉnh sửa nhiệm vụ quay video"
+          : "Tạo nhiệm vụ quay video mới";
+        document.getElementById("tm-title").value = tk ? tk.title : "";
+        const sportId = tk ? tk.sportId : sports[0] ? sports[0].id : "";
+        document.getElementById("tm-sport").value = sportId;
+        populateMovesSelect(sportId, tk ? tk.moveId : "");
+        document.getElementById("tm-class").value = tk
+          ? tk.class || "Tất cả"
+          : "Tất cả";
+        const defaultDue = new Date(Date.now() + 7 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        document.getElementById("tm-due").value = tk ? tk.dueDate : defaultDue;
+        document.getElementById("tm-status").value = tk ? tk.status : "open";
+        document.getElementById("tm-desc").value = tk ? tk.description : "";
+        taskModal
+          .querySelectorAll(".invalid")
+          .forEach((el) => el.classList.remove("invalid"));
+        taskModal.classList.add("open");
+      }
+
+      function saveTask() {
+        const title = document.getElementById("tm-title").value.trim();
+        const sportId = document.getElementById("tm-sport").value;
+        const moveId = document.getElementById("tm-move").value;
+        const cls = document.getElementById("tm-class").value;
+        const dueDate = document.getElementById("tm-due").value;
+        const status = document.getElementById("tm-status").value;
+        const description = document.getElementById("tm-desc").value.trim();
+
+        const titleBad = title.length < 5;
+        const dueBad = !dueDate;
+        const descBad = description.length < 10;
+        document
+          .getElementById("tm-title")
+          .closest(".form-group")
+          .classList.toggle("invalid", titleBad);
+        document
+          .getElementById("tm-due")
+          .closest(".form-group")
+          .classList.toggle("invalid", dueBad);
+        document
+          .getElementById("tm-desc")
+          .closest(".form-group")
+          .classList.toggle("invalid", descBad);
+        if (titleBad || dueBad || descBad) {
+          SC.toast("Vui lòng kiểm tra lại thông tin nhiệm vụ.", "error");
+          return;
+        }
+
+        const payload = {
+          title,
+          sportId,
+          moveId,
+          class: cls,
+          dueDate,
+          status,
+          description,
+          teacherId: teacher.id,
+        };
+        const req = editingTaskId
+          ? SC.api.update("videoTasks", editingTaskId, payload)
+          : SC.api.create("videoTasks", payload);
+        req
+          .then(() => {
+            SC.toast(
+              editingTaskId
+                ? "Đã cập nhật nhiệm vụ! ✅"
+                : "Đã tạo nhiệm vụ quay video mới! 🎬",
+              "success",
+            );
+            taskModal.classList.remove("open");
+            loadAll();
+          })
+          .catch((err) => SC.toast(err.message, "error"));
+      }
+
+      function openGradeModal(subId) {
+        gradingSubId = subId;
+        const s = submissions.find((x) => x.id === subId);
+        if (!s) return;
+        const u = users.find((x) => x.id === s.studentId);
+        const tk = tasks.find((x) => x.id === s.taskId);
+        document.getElementById("gm-student").textContent = u
+          ? `${u.name}${u.class ? " · Lớp " + u.class : ""}`
+          : "Học sinh";
+        document.getElementById("gm-task").textContent = tk
+          ? tk.title
+          : "Nhiệm vụ";
+        gmVideo.src = s.videoUrl || "assets/videos/dap-cau.mp4";
+        gmVideo.load();
+        document.getElementById("gm-note").innerHTML =
+          `<strong>📝 Ghi chú của học sinh:</strong> ${s.note ? SC.esc(s.note) : '<span class="muted">Không có ghi chú</span>'}`;
+        document.getElementById("gm-score").value =
+          s.status === "graded" ? s.score : "";
+        document.getElementById("gm-comment").value = s.comment || "";
+        gradeModal
+          .querySelectorAll(".invalid")
+          .forEach((el) => el.classList.remove("invalid"));
+        gradeModal.classList.add("open");
+      }
+
+      function saveGrade() {
+        const score = parseFloat(document.getElementById("gm-score").value);
+        const comment = document.getElementById("gm-comment").value.trim();
+        const scoreBad = !(score >= 0 && score <= 10);
+        const commentBad = comment.length < 10;
+        document
+          .getElementById("gm-score")
+          .closest(".form-group")
+          .classList.toggle("invalid", scoreBad);
+        document
+          .getElementById("gm-comment")
+          .closest(".form-group")
+          .classList.toggle("invalid", commentBad);
+        if (scoreBad || commentBad) {
+          SC.toast(
+            "Vui lòng nhập điểm (0–10) và nhận xét ≥ 10 ký tự.",
+            "error",
+          );
+          return;
+        }
+
+        SC.api
+          .update("videoSubmissions", gradingSubId, {
+            score: Math.round(score * 10) / 10,
+            comment,
+            status: "graded",
+            teacherId: teacher.id,
+            gradedAt: new Date().toISOString().slice(0, 10),
+          })
+          .then(() => {
+            SC.toast(
+              "Đã lưu điểm & cập nhật bảng xếp hạng Top 10! 🏆",
+              "success",
+            );
+            gmVideo.pause();
+            gradeModal.classList.remove("open");
+            loadAll();
+          })
+          .catch((err) => SC.toast(err.message, "error"));
+      }
+
+      init();
+    </script>
+  </body>
+</html>
