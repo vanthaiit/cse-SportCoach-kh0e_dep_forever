@@ -266,10 +266,16 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  function assetUrl(path) {
+    if (!path) return "";
+    if (/^(?:https?:|data:|blob:|\/|\.\.\/)/i.test(path)) return path;
+    return location.pathname.includes("/pages/") ? "../" + path.replace(/^\.?\//, "") : path;
+  }
+
   window.SC = window.SC || {};
   Object.assign(window.SC, {
     $, $$, toast, session, renderShell, setStatus, esc, toggleTheme,
-    calcTop10Bonus, buildVideoLeaderboard
+    calcTop10Bonus, buildVideoLeaderboard, assetUrl
   });
 })();
 

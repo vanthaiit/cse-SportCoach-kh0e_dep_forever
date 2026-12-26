@@ -393,7 +393,7 @@
     if (existing && existing.videoUrl) {
       pickedVideoUrl = existing.videoUrl;
       pickedVideoName = existing.videoName || "video.mp4";
-      smPreview.src = existing.videoUrl;
+      smPreview.src = SC.assetUrl(existing.videoUrl);
       smPreview.classList.remove("hidden");
     } else {
       smPreview.removeAttribute("src");
@@ -435,7 +435,7 @@
     document.getElementById("sm-sample").closest(".form-group").classList.remove("invalid");
     pickedVideoUrl = url;
     pickedVideoName = url.split("/").pop();
-    smPreview.src = url;
+    smPreview.src = SC.assetUrl(url);
     smPreview.classList.remove("hidden");
   }
 
@@ -481,7 +481,7 @@
     const tk = tasks.find(t => t.id === s.taskId);
     const teacher = users.find(u => u.id === s.teacherId);
     document.getElementById("vm-title").textContent = tk ? tk.title : "Video đã nộp";
-    vmVideo.src = s.videoUrl || "assets/videos/dap-cau.mp4";
+    vmVideo.src = SC.assetUrl(s.videoUrl || "assets/videos/dap-cau.mp4");
     vmVideo.load();
 
     document.getElementById("vm-meta").innerHTML = `
