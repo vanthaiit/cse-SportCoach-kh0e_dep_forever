@@ -320,7 +320,7 @@
           document.getElementById("gm-skill").textContent = tk
             ? tk.title
             : "Kỹ năng thực hành";
-          gmVideo.src = s.videoUrl || "assets/videos/dap-cau.mp4";
+          gmVideo.src = SC.assetUrl(s.videoUrl || "assets/videos/dap-cau.mp4");
           gmVideo.load();
           document.getElementById("gm-note").innerHTML =
             `<strong>📝 Ghi chú học sinh (${SC.esc(s.submittedAt || "—")}):</strong> ${s.note ? SC.esc(s.note) : '<span class="muted">Không có ghi chú</span>'}`;

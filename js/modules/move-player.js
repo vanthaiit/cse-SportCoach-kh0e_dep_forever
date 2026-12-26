@@ -38,7 +38,9 @@
     video.setAttribute("aria-label", move.name);
     video.addEventListener("error", () => { if (container.contains(video)) unavailable(); });
     container.replaceChildren(video);
-    video.src = src;
+    video.src = window.SC && typeof window.SC.assetUrl === "function"
+      ? window.SC.assetUrl(src)
+      : (location.pathname.includes("/pages/") ? "../" + src.replace(/^\.?\//, "") : src);
   }
   window.SC = window.SC || {};
   Object.assign(window.SC, { createMovePlayer, moveVideoPath, validVideoPath });
