@@ -43,7 +43,15 @@
       catch (e) { return null; }
     },
     login(user) {
-      const safe = { id: user.id, name: user.name, role: user.role, username: user.username, class: user.class, grade: user.grade };
+         const safe = {
+  id: user.id,
+  name: user.name,
+  email: user.email || "",
+  role: user.role,
+  username: user.username,
+  class: user.class,
+  grade: user.grade
+};
       localStorage.setItem(SESSION_KEY, JSON.stringify(safe));
       return safe;
     },
@@ -183,7 +191,67 @@
     $("#sc-theme").onclick = toggleTheme;
     if (user) $("#sc-logout").onclick = session.logout;
     const menu = $("#sc-menu");
-    if (menu) menu.onclick = () => menu.setAttribute("aria-expanded", $("#sc-nav").classList.toggle("open"));
+    if (menu) {
+  const drawer = $("#sc-nav", nav);
+  const card = document.createElement("div");
+
+  card.className = "sc-menu-profile";
+
+  menu.onclick = () => {
+    const open = drawer.classList.toggle("open");
+
+    menu.setAttribute("aria-expanded", String(open));
+    menu.setAttribute(
+      "aria-label",
+      open ? "Đóng menu" : "Mở menu"
+    );
+
+    if (!open) return;
+
+    // Lấy thông tin tài khoản đang đăng nhập
+    const current = session.getUser();
+
+    // Không hiển thị hồ sơ khi chưa đăng nhập
+    if (!current) {
+      card.remove();
+      return;
+    }
+
+    const name = current.name || current.username || "Tài khoản";
+    let email = current.email;
+
+    // Lấy email cho các phiên đăng nhập cũ
+    if (!email) {
+      try {
+        const db = JSON.parse(
+          localStorage.getItem("sportcoach_db_v2")
+        );
+
+        email = db?.users?.find(
+          u => u.id === current.id
+        )?.email;
+
+      } catch {
+        email = "";
+      }
+    }
+
+    // Tạo giao diện thông tin tài khoản
+    card.innerHTML = `
+      <span class="sc-menu-avatar" aria-hidden="true">
+        ${esc(name.trim().charAt(0).toUpperCase())}
+      </span>
+
+      <div class="sc-menu-info">
+        <strong>${esc(name)}</strong>
+        <small>${esc(email || "Chưa có email")}</small>
+      </div>
+    `;
+
+    // Đưa thông tin tài khoản lên đầu danh sách menu
+    drawer.prepend(card);
+  };
+}
     document.addEventListener("click", e => nav.querySelectorAll("details[open]").forEach(d => {
       if (!d.contains(e.target)) d.open = false;
     }));
