@@ -20,6 +20,7 @@
   --surface: var(--site-surface);
   --surface-2: #eef2f8;
   --text: var(--site-fg);
+  --text-1: var(--text);
   --text-2: var(--site-muted);
   --border: var(--site-border);
   --primary: var(--site-accent);
