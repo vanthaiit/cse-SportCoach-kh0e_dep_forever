@@ -1,66 +1,310 @@
-/* SportCoach – Responsive rules */
+
 @media (max-width: 960px) {
   .cols-4 { grid-template-columns: repeat(2, 1fr); }
   .cols-3 { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 760px) {
-  .menu-toggle { display: inline-grid; }
-  .topbar-inner { height: auto; padding: 10px 16px; flex-wrap: wrap; }
-  .brand { font-size: 1.05rem; }
-  .topbar-actions { margin-left: auto; }
-  .nav-links {
-    order: 3; flex-basis: 100%;
-    display: none; flex-direction: column; align-items: stretch;
-    padding: 8px 0 4px; border-top: 1px solid var(--border);
+/* Menu trượt bên trái trên điện thoại và máy tính bảng */
+@media (max-width: 1080px) {
+  :root {
+    --sc-menu-width: min(85vw, 320px);
+    --sc-menu-top: env(safe-area-inset-top, 0px);
   }
-  .nav-links.open { display: flex; }
-  .nav-link { padding: 11px 12px; }
 
-  .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr; }
-  .form-row { grid-template-columns: 1fr; }
+  .menu-toggle, .icon-btn.menu-toggle { display: inline-grid; }
+  .topbar-inner { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
 
-  .table-wrap { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  /* Không để hiệu ứng làm mờ của thanh đầu trang giới hạn vùng position: fixed. */
+  .topbar:has(.nav-links.open:not(.login-links)),
+  .topbar-inner:has(.nav-links.open:not(.login-links)) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Tách menu khỏi hàng flex để không làm thay đổi chiều cao thanh đầu trang. */
+  .nav-links:not(.login-links) {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1001;
+    box-sizing: border-box;
+    width: var(--sc-menu-width);
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface, var(--card, var(--bg, #fff)));
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-100%);
+    transition: transform .22s ease, visibility 0s .22s;
+  }
+
+  .nav-links.open:not(.login-links) {
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+    transition-delay: 0s;
+    box-shadow: 4px 0 20px rgb(0 0 0 / 12%);
+  }
+
+  .nav-links:not(.login-links)::before {
+    content: "SportCoach";
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+    padding: var(--sc-menu-top) 44px 0 4px;
+    line-height: 64px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    background: inherit;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+    margin-bottom: 6px;
+  }
+
+  .nav-links:not(.login-links) > * { flex-shrink: 0; }
+  .nav-links:not(.login-links) .nav-link { padding: 11px 12px; }
+  .nav-menu > .nav-link { display: block; }
+  .nav-links .nav-panel { position: static; box-shadow: none; }
+
+  /* Nền tối và dấu × dùng chung nút mở/đóng có sẵn của SportCoach. */
+  html:has(.nav-links.open:not(.login-links)),
+  body:has(.nav-links.open:not(.login-links)) {
+    overflow: hidden;
+  }
+
+  body:has(.nav-links.open:not(.login-links)) .menu-toggle {
+    position: relative;
+    z-index: auto;
+    overflow: visible;
+    transform: none;
+    filter: none;
+    will-change: auto;
+    transition: none;
+  }
+
+  body:has(.nav-links.open:not(.login-links)) .menu-toggle::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgb(15 23 42 / 55%);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  body:has(.nav-links.open:not(.login-links)) .menu-toggle::after {
+    content: "×";
+    position: fixed;
+    z-index: 1002;
+    top: calc(var(--sc-menu-top) + 10px);
+    left: calc(var(--sc-menu-width) - 56px);
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font: 28px/1 sans-serif;
+    color: var(--text-2, #64748b);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .menu-toggle:focus-visible::after {
+    outline: 2px solid currentColor;
+  }
+
+  /* Trình duyệt cũ vẫn có thể bấm lại nút ☰ để đóng. */
+  @supports not selector(:has(*)) {
+    .menu-toggle {
+      position: relative;
+      z-index: 1002;
+    }
+
+    .nav-links:not(.login-links)::before {
+      padding-left: 56px;
+    }
+
+    .nav-links.open:not(.login-links) {
+      box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .55);
+    }
+  }
+
+  /* Giữ các liên kết trên trang đăng nhập theo bố cục cũ. */
+  .nav-links.login-links {
+    order: 3;
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .login-links .nav-link {
+    padding: 4px 8px;
+    font-size: .82rem;
+  }
+}
+
+@media (max-width: 1080px) and (prefers-reduced-motion: reduce) {
+  .nav-links:not(.login-links) {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar-inner {
+    padding: 8px 16px;
+    gap: 6px;
+  }
+
+  .brand {
+    font-size: 1.05rem;
+  }
+
+  .topbar-actions {
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  .nav-links.login-links {
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .login-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 500px;
+    padding-block: 16px;
+  }
+
+  .login-hero {
+    min-height: 165px;
+    background-position: center 57%;
+  }
+
+  .account-name {
+    display: none;
+  }
+
+  .cols-2, .cols-3, .cols-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
 
   /* table -> card style on small screens */
-  table.responsive-cards thead { display: none; }
-  table.responsive-cards tbody tr {
-    display: block; border-bottom: 1px solid var(--border); padding: 8px 10px;
-  }
-  table.responsive-cards td {
-    display: flex; justify-content: space-between; gap: 12px; border: none; padding: 5px 4px;
-  }
-  table.responsive-cards td::before {
-    content: attr(data-label); font-weight: 700; color: var(--text-2); font-size: .8rem;
+  table.responsive-cards thead {
+    display: none;
   }
 
-  .mp-controls { gap: 8px; }
-  .timer-display { font-size: 2rem; }
-  .container { padding: calc(16px * var(--site-space, 1)) calc(12px * var(--site-space, 1)); }
-  .page-title { font-size: 1.25rem; }
+  table.responsive-cards tbody tr {
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+
+  table.responsive-cards td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border: none;
+    padding: 5px 4px;
+  }
+
+  table.responsive-cards td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--text-2);
+    font-size: .8rem;
+  }
+
+  .mp-controls {
+    gap: 8px;
+  }
+
+  .timer-display {
+    font-size: 2rem;
+  }
+
+  .container {
+    padding: calc(16px * var(--site-space, 1)) calc(12px * var(--site-space, 1));
+  }
+
+  .page-title {
+    font-size: 1.25rem;
+  }
 }
 
 @media (max-width: 480px) {
-  .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr; }
-  .toast-container { left: 12px; right: 12px; }
-  .toast { min-width: 0; width: 100%; }
-  .modal { max-width: 100%; }
-}
+  .cols-2, .cols-3, .cols-4 {
+    grid-template-columns: 1fr;
+  }
 
-@media (max-width: 1080px) {
-  .icon-btn.menu-toggle { display: inline-grid; }
-  .topbar-inner { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
-  .nav-links { order: 3; flex-basis: 100%; display: none; flex-direction: column; align-items: stretch; }
-  .nav-links.open { display: flex; }
-  .nav-links.login-links { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; }
-  .login-links .nav-link { padding: 4px 8px; font-size: .82rem; }
-  .nav-menu > .nav-link { display: block; }
-  .nav-links .nav-panel { position: static; box-shadow: none; }
+  .toast-container {
+    left: 12px;
+    right: 12px;
+  }
+
+  .toast {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .modal {
+    max-width: 100%;
+  }
 }
-@media (max-width: 760px) {
-  .login-layout { grid-template-columns: 1fr; gap: 12px; max-width: 500px; padding-block: 16px; }
-  .login-hero { min-height: 165px; background-position: center 57%; }
-  .account-name { display: none; }
-  .topbar-inner { gap: 6px; }
-  .topbar-actions { gap: 4px; }
+@media (max-width: 1080px) {
+
+  /* Ẩn tiêu đề Khác và mũi tên */
+  .nav-links:not(.login-links) .nav-menu > .nav-link,
+  .nav-links:not(.login-links) .nav-menu > summary {
+    display: none;
+  }
+
+  /* Bỏ khung bao, đưa các mục con ra ngang cấp */
+  .nav-links:not(.login-links) .nav-menu,
+  .nav-links:not(.login-links) .nav-menu .nav-panel {
+    display: contents;
+    visibility: inherit;
+    pointer-events: inherit;
+  }
+
+  /* Luôn hiển thị các mục bên trong */
+  .nav-links:not(.login-links) details.nav-menu::details-content {
+    display: contents;
+    content-visibility: visible;
+  }
+
+  /* Đồng bộ kích thước và khoảng cách các dòng */
+  .nav-links:not(.login-links) > .nav-link,
+  .nav-links:not(.login-links) .nav-panel > :is(a, button, .nav-link) {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    margin: 0;
+    padding: 11px 12px;
+    text-align: left;
+    font-size: .9rem;
+    line-height: 1.4;
+  }
+
 }
