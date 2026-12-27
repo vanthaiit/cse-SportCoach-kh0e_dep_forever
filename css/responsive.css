@@ -308,3 +308,61 @@
   }
 
 }
+/* ==========================================
+   THÔNG TIN TÀI KHOẢN TRONG SIDEBAR
+   ========================================== */
+
+/* Ẩn thông tin tài khoản trong menu máy tính */
+.sc-menu-profile {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+
+  /* Khung thông tin tài khoản */
+  #sc-nav .sc-menu-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 4px;
+    margin: -12px 0 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* Avatar hình tròn */
+  .sc-menu-avatar {
+    flex: 0 0 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* Khung chứa họ tên và email */
+  .sc-menu-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  /* Họ tên người dùng */
+  .sc-menu-info strong {
+    display: block;
+    color: var(--text);
+    font-size: .9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  /* Email người dùng */
+  .sc-menu-info small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: .78rem;
+  }
+}
