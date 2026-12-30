@@ -8,7 +8,15 @@
     mv5: "assets/videos/dap-bong-chuyen.mp4",
     mv6: "assets/videos/chuyen-bong-nhi.mp4",
     mv7: "assets/videos/chay-100m.mp4",
-    mv8: "assets/videos/nhay-xa.mp4"
+    mv8: "assets/videos/nhay-xa.mp4",
+    mv9: "assets/videos/cam-vot-di-chuyen.mp4",
+    mv10: "assets/videos/bo-nho-sat-luoi.mp4",
+    mv11: "assets/videos/chuyen-bong-nguc.mp4",
+    mv12: "assets/videos/len-ro-hai-buoc.mp4",
+    mv13: "assets/videos/dem-bong-thap-tay.mp4",
+    mv14: "assets/videos/phat-bong-thap-tay.mp4",
+    mv15: "assets/videos/chay-tiep-suc.mp4",
+    mv16: "assets/videos/nhay-cao-buoc-qua.mp4"
   };
 
   function validVideoPath(path) {
