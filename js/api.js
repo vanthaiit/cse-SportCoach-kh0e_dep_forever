@@ -39,6 +39,35 @@
             db.notifications = JSON.parse(JSON.stringify(SC_SEED.notifications || []));
             dirty = true;
           }
+          if (Array.isArray(db.moves)) {
+            const moveIds = new Set(db.moves.map(m => m.id));
+            (SC_SEED.moves || []).forEach(m => {
+              if (!moveIds.has(m.id)) {
+                db.moves.push(JSON.parse(JSON.stringify(m)));
+                dirty = true;
+              }
+            });
+          }
+          if (Array.isArray(db.lessonPlans)) {
+            const planIds = new Set(db.lessonPlans.map(p => p.id));
+            (SC_SEED.lessonPlans || []).forEach(p => {
+              if (!planIds.has(p.id)) {
+                db.lessonPlans.push(JSON.parse(JSON.stringify(p)));
+                dirty = true;
+              }
+            });
+            // Đồng bộ videoId & tuần chuẩn cho 3 giáo án mẫu cũ nếu chưa được giáo viên chỉnh sửa
+            const lp1 = db.lessonPlans.find(p => p.id === "lp1");
+            if (lp1 && lp1.videoId === "mv1") { lp1.videoId = "mv9"; dirty = true; }
+            const lp3 = db.lessonPlans.find(p => p.id === "lp3");
+            if (lp3 && lp3.status === "draft" && !lp3.updatedAt) { lp3.status = "published"; dirty = true; }
+            const lp5 = db.lessonPlans.find(p => p.id === "lp5");
+            if (lp5 && lp5.week === 5 && !lp5.updatedAt) {
+              lp5.week = 1;
+              lp5.title = "Tuần 1 – Điền kinh: chạy cự ly ngắn 100m";
+              dirty = true;
+            }
+          }
           if (dirty) save(db);
           return db;
         }
