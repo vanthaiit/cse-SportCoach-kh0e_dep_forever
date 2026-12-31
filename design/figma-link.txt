@@ -1,8 +1,18 @@
-# LINK THIẾT KẾ GIAO DIỆN (FIGMA) - NHÓM SPORTCOACH
+# LINK THIẾT KẾ GIAO DIỆN (FIGMA) — NHÓM SPORTCOACH
 
 ## Link file thiết kế của nhóm
 
-* **File Figma chính (Wireframe & UI):** https://www.figma.com/design/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?node-id=172-4&t=whkuaJtMZODsHMYp-0
+- **File Figma chính (Wireframe & UI):**
+  https://www.figma.com/design/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?t=NWCGEBi3QUvfqIuy-0
 
-* **Link chạy thử Prototype:** https://www.figma.com/proto/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?node-id=172-3&t=whkuaJtMZODsHMYp-0&scaling=min-zoom&content-scaling=fixed&page-id=172%3A2&starting-point-node-id=172%3A3
+- **Link chạy thử Prototype:**
+  https://www.figma.com/proto/c5sbZupUOTsXZWMSI9GhIu/B%C3%A0i-t%E1%BA%ADp-l%E1%BB%9Bn---SportCoach?node-id=172-3&t=whkuaJtMZODsHMYp-0&scaling=min-zoom&content-scaling=fixed&page-id=172%3A2&starting-point-node-id=172%3A3
 
+## Cấu trúc các trang trong file Figma
+
+1. `01. Khách & Chung` (node `0:1`)
+2. `02. Tài khoản chung` (node `83:2`)
+3. `03. Học sinh` (node `83:3`)
+4. `04. Giáo viên` (node `83:4`)
+5. `05. Quản trị viên` (node `83:5`)
+6. `06. Prototype tổng hợp` (node `172:2`) — ảnh chụp tổng quan lưu tại `design/mockups/figma-overview.png` cùng 28 ảnh mockup riêng cho từng trang HTML trong `design/mockups/*.png`
