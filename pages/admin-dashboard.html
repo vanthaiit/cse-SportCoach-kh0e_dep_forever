@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard quản trị – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">🛠️ Quản trị hệ thống</h1>
+    <p class="page-sub">Tổng quan tài khoản, môn thể thao và góp ý.</p>
+  </div>
+
+  <div id="stats-state"></div>
+  <div class="grid cols-4" id="stats-grid"></div>
+
+  <div class="grid cols-2 section" style="align-items:start">
+    <div class="card">
+      <div class="card-header"><div class="card-title">👥 Tài khoản theo vai trò</div></div>
+      <div class="card-body"><canvas id="chart-roles" style="width:100%;height:300px"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">💬 Góp ý chờ xử lý</div></div>
+      <div id="fb-box"></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <h2 class="section-title">📝 Đăng ký môn gần đây</h2>
+    <div class="card"><div id="reg-box"></div></div>
+  </section>
+</main>
+
+<script src="../js/seed.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/modules/chart.js"></script>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("admin-dashboard.html");
+  SC.session.requireRole("admin");
+
+  const statsState = document.getElementById("stats-state");
+  const statsGrid = document.getElementById("stats-grid");
+
+  function loadAll() {
+    SC.setStatus(statsState, "loading");
+    Promise.all([
+      SC.api.list("users"), SC.api.list("sports"),
+      SC.api.list("feedbacks"), SC.api.list("registrations")
+    ]).then(([users, sports, feedbacks, regs]) => {
+      SC.setStatus(statsState, "ready");
+      const archived = users.filter(u => u.status === "archived").length;
+      const activeSports = sports.filter(s => s.status === "active").length;
+      const newFb = feedbacks.filter(f => f.status === "new").length;
+      statsGrid.innerHTML = `
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${users.length}</div><div class="stat-label">Tổng tài khoản</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${archived}</div><div class="stat-label">Tài khoản lưu trữ</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${activeSports}</div><div class="stat-label">Môn đang hoạt động</div></div></div>
+        <div class="card"><div class="card-body stat-card"><div class="stat-value">${newFb}</div><div class="stat-label">Góp ý chưa xử lý</div></div></div>`;
+
+      const counts = ["admin", "teacher", "student"].map(role => users.filter(u => u.role === role).length);
+      SC.drawChart(document.getElementById("chart-roles"), {
+        type: "bar",
+        labels: ["Quản trị", "Giáo viên", "Học sinh"],
+        series: [{ label: "Số tài khoản", data: counts, color: "#1467c8" }],
+        yMax: Math.max(2, ...counts) + 1,
+        unit: "TK"
+      });
+
+      // feedback chờ xử lý
+      const fbBox = document.getElementById("fb-box");
+      const pending = feedbacks.filter(f => f.status === "new");
+      if (!pending.length) {
+        SC.setStatus(fbBox, "empty", "Không có góp ý chờ xử lý. 🎉");
+      } else {
+        SC.setStatus(fbBox, "ready");
+        fbBox.innerHTML = `<ul class="list-clean" style="padding:6px 18px">` + pending.map(fb => {
+          const sp = sports.find(s => s.id === fb.sportId);
+          return `<li><div><strong>${SC.esc(fb.name || "Ẩn danh")}</strong>
+            <span class="badge blue">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</span>
+            <p class="muted small">${SC.esc(fb.message)}</p></div>
+            <button class="btn primary small" data-resolve="${fb.id}">✓ Đã xử lý</button></li>`;
+        }).join("") + `</ul>`;
+        fbBox.querySelectorAll("[data-resolve]").forEach(b => b.addEventListener("click", () => {
+          SC.api.update("feedbacks", b.dataset.resolve, { status: "resolved" })
+            .then(() => { SC.toast("Đã đánh dấu xử lý.", "success"); loadAll(); })
+            .catch(err => SC.toast(err.message, "error"));
+        }));
+      }
+
+      // đăng ký gần đây
+      const regBox = document.getElementById("reg-box");
+      const latest = regs.slice(-5).reverse();
+      if (!latest.length) { SC.setStatus(regBox, "empty", "Chưa có đăng ký nào."); return; }
+      SC.setStatus(regBox, "ready");
+      regBox.innerHTML = `<div class="table-wrap"><table class="responsive-cards">
+        <thead><tr><th>Học sinh</th><th>Năm học</th><th>Môn</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
+        <tbody>` + latest.map(r => {
+          const u = users.find(x => x.id === r.studentId);
+          const sp = sports.find(s => s.id === r.sportId);
+          return `<tr>
+            <td data-label="Học sinh">${u ? SC.esc(u.name) : "—"}</td>
+            <td data-label="Năm học">Khối ${r.year}</td>
+            <td data-label="Môn">${sp ? sp.icon + " " + SC.esc(sp.name) : "—"}</td>
+            <td data-label="Trạng thái"><span class="badge ${r.status === "confirmed" ? "green" : "amber"}">${r.status === "confirmed" ? "Đã xác nhận" : "Chờ duyệt"}</span></td>
+            <td data-label="Ngày">${SC.esc(r.updatedAt)}</td>
+          </tr>`;
+        }).join("") + `</tbody></table></div>`;
+    }).catch(err => SC.setStatus(statsState, "error", err.message));
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

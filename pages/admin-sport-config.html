@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cấu hình môn thể thao – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<style>
+  .sport-config-card { border-left: 6px solid var(--primary); }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head flex-between">
+    <div>
+      <h1 class="page-title">⚙️ Cấu hình môn thể thao</h1>
+      <p class="page-sub">Thiết lập 4 môn giảng dạy, số tiết/tuần, thiết bị và sân bãi.</p>
+    </div>
+
+  </div>
+
+  <div class="notice info mb-2">ℹ️ Quy tắc nghiệp vụ: mỗi học sinh đăng ký <strong>1 môn cho mỗi năm học</strong> (khối 10–12). Vô hiệu hóa môn không xóa đăng ký cũ, chỉ ẩn khỏi danh sách chọn mới.</div>
+
+  <div id="sport-state"></div>
+  <div class="grid cols-2" id="sport-grid"></div>
+</main>
+
+<!-- Modal cấu hình -->
+<div class="modal-overlay" id="sport-modal">
+  <div class="modal">
+    <div class="modal-header"><strong>Cấu hình môn thể thao</strong><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body">
+      <form id="sport-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sf-name">Tên môn * <span class="muted">(≥3 ký tự)</span></label>
+            <input type="text" id="sf-name">
+            <div class="error-text">Tên môn cần ít nhất 3 ký tự.</div>
+          </div>
+          <div class="form-group">
+            <label for="sf-icon">Icon</label>
+            <select id="sf-icon"><option>🏸</option><option>🏀</option><option>🏐</option><option>🏃</option><option>⚽</option><option>🥏</option><option>🤸</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sf-desc">Mô tả * <span class="muted">(≤200 ký tự)</span></label>
+          <textarea id="sf-desc"></textarea>
+          <div class="error-text">Mô tả cần 10–200 ký tự.</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sf-lessons">Số tiết / tuần * <span class="muted">(1–4)</span></label>
+            <input type="number" id="sf-lessons" min="1" max="4">
+            <div class="error-text">Số tiết từ 1 đến 4.</div>
+          </div>
+          <div class="form-group">
+            <label for="sf-color">Màu nhận diện</label>
+            <input type="color" id="sf-color" style="height:42px;padding:4px">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sf-equip">Thiết bị & sân bãi * <span class="muted">(≤120 ký tự)</span></label>
+          <input type="text" id="sf-equip">
+          <div class="error-text">Thiết bị cần 5–120 ký tự.</div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" data-close>Hủy</button>
+      <button class="btn primary" id="sf-save">Lưu cấu hình</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/seed.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("admin-sport-config.html");
+  SC.session.requireRole("admin");
+
+  const gridEl = document.getElementById("sport-grid");
+  const gridState = document.getElementById("sport-state");
+  const modal = document.getElementById("sport-modal");
+  let editingId = null;
+
+  function bindClose() {
+    modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal.classList.remove("open")));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+  }
+  bindClose();
+
+  function load() {
+    SC.setStatus(gridState, "loading");
+    Promise.all([SC.api.list("sports"), SC.api.list("registrations")]).then(([sports, regs]) => {
+      if (!sports.length) { SC.setStatus(gridState, "empty", "Chưa có môn thể thao nào."); return; }
+      SC.setStatus(gridState, "ready");
+      gridEl.innerHTML = sports.map(sp => {
+        const sportRegs = regs.filter(r => r.sportId === sp.id);
+        const g10 = sportRegs.filter(r => Number(r.year) === 10).length;
+        const g11 = sportRegs.filter(r => Number(r.year) === 11).length;
+        const g12 = sportRegs.filter(r => Number(r.year) === 12).length;
+        return `<div class="card sport-config-card" style="border-left-color:${sp.color};${sp.status === "disabled" ? "opacity:.6" : ""}">
+          <div class="card-header"><div class="flex">
+            <span style="font-size:30px">${sp.icon}</span>
+            <div><div class="card-title">${SC.esc(sp.name)}</div>
+              <span class="badge ${sp.status === "active" ? "green" : "gray"}">${sp.status === "active" ? "Đang hoạt động" : "Vô hiệu hóa"}</span></div>
+          </div></div>
+          <div class="card-body">
+            <p class="muted small">${SC.esc(sp.desc)}</p>
+            <ul class="list-clean small mt-1">
+              <li><span>📚 Số tiết/tuần</span><strong>${sp.lessonsPerWeek} tiết</strong></li>
+              <li><span>🧰 Thiết bị</span><span>${SC.esc(sp.equipment)}</span></li>
+              <li><span>🏫 Xếp lớp</span><span class="badge blue">Tách riêng từng khối</span></li>
+              <li><span>🎒 Đã đăng ký (${sportRegs.length} lượt)</span><span>K10: <strong>${g10}</strong> · K11: <strong>${g11}</strong> · K12: <strong>${g12}</strong></span></li>
+            </ul>
+            <div class="flex mt-2">
+              <button class="btn primary small" data-edit="${sp.id}">✏️ Sửa cấu hình</button>
+              <button class="btn ghost small" data-toggle="${sp.id}" data-status="${sp.status}">${sp.status === "active" ? "🚫 Vô hiệu hóa" : "✅ Kích hoạt"}</button>
+            </div>
+          </div></div>`;
+      }).join("");
+
+      gridEl.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+      gridEl.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => {
+        const next = b.dataset.status === "active" ? "disabled" : "active";
+        if (next === "disabled" && !confirm("Vô hiệu hóa môn này? Học sinh đã đăng ký vẫn giữ nguyên đăng ký, nhưng môn sẽ ẩn khỏi danh sách chọn mới.")) return;
+        SC.api.update("sports", b.dataset.toggle, { status: next })
+          .then(() => { SC.toast(next === "active" ? "Đã kích hoạt môn." : "Đã vô hiệu hóa môn.", "success"); load(); })
+          .catch(err => SC.toast(err.message, "error"));
+      }));
+    }).catch(err => SC.setStatus(gridState, "error", err.message));
+  }
+
+  function setInvalid(el, bad) { el.closest(".form-group").classList.toggle("invalid", bad); return !bad; }
+
+  function startEdit(id) {
+    SC.api.get("sports", id).then(sp => {
+      editingId = id;
+      document.getElementById("sf-name").value = sp.name;
+      document.getElementById("sf-icon").value = sp.icon;
+      document.getElementById("sf-desc").value = sp.desc;
+      document.getElementById("sf-lessons").value = sp.lessonsPerWeek;
+      document.getElementById("sf-color").value = sp.color;
+      document.getElementById("sf-equip").value = sp.equipment;
+      modal.classList.add("open");
+    });
+  }
+
+
+  document.getElementById("sf-save").addEventListener("click", () => {
+    const name = document.getElementById("sf-name").value.trim();
+    const desc = document.getElementById("sf-desc").value.trim();
+    const lessons = parseInt(document.getElementById("sf-lessons").value, 10);
+    const equip = document.getElementById("sf-equip").value.trim();
+    let ok = true;
+    ok = setInvalid(document.getElementById("sf-name"), name.length < 3) && ok;
+    ok = setInvalid(document.getElementById("sf-desc"), desc.length < 10 || desc.length > 200) && ok;
+    ok = setInvalid(document.getElementById("sf-lessons"), !(lessons >= 1 && lessons <= 4)) && ok;
+    ok = setInvalid(document.getElementById("sf-equip"), equip.length < 5 || equip.length > 120) && ok;
+    if (!ok) { SC.toast("Vui lòng kiểm tra lại biểu mẫu.", "error"); return; }
+
+    const data = { name, icon: document.getElementById("sf-icon").value, desc, lessonsPerWeek: lessons, color: document.getElementById("sf-color").value, equipment: equip };
+    SC.api.update("sports", editingId, data)
+      .then(() => { SC.toast("Đã lưu cấu hình môn!", "success"); modal.classList.remove("open"); load(); })
+      .catch(err => SC.toast(err.message, "error"))
+      .finally(() => { });
+  });
+
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn sử dụng – SportCoach</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<style>
+  .guide-doc { max-width: 820px; }
+  .guide-doc h2 { font-size: 1.08rem; margin: 1.5rem 0 .4rem; }
+  .guide-doc h2:first-child { margin-top: 0; }
+  .guide-doc .guide-path { color: var(--text-2); font-size: .88rem; margin-bottom: .5rem; }
+  .guide-doc p { margin: .4rem 0; }
+  .guide-doc ol, .guide-doc ul { padding-left: 1.4rem; margin: .4rem 0 .75rem; }
+  .guide-doc li { margin: .35rem 0; }
+  .guide-doc .guide-note { color: var(--text-2); font-size: .92rem; margin-top: .45rem; }
+  .guide-doc hr { border: 0; border-top: 1px solid var(--border); margin: 1.4rem 0; }
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="page-head">
+    <h1 class="page-title">Hướng dẫn sử dụng</h1>
+    <p class="page-sub" id="guide-role"></p>
+  </div>
+  <div class="card">
+    <div class="card-body guide-doc" id="guide"></div>
+  </div>
+</main>
+<script src="../js/main.js"></script>
+<script>
+  SC.renderShell("guide.html");
+  const user = SC.session.requireRole();
+
+  const GUIDES = {
+    student: {
+      roleLabel: "học sinh",
+      intro: "Tài liệu hướng dẫn các thao tác dành cho học sinh trên hệ thống SportCoach.",
+      sections: [
+        {
+          title: "1. Xem tổng quan luyện tập",
+          href: "student-dashboard.html",
+          path: "Thanh điều hướng > Tổng quan",
+          steps: [
+            "Xem 4 thông số chính ở đầu trang: môn đã chọn của khối hiện tại, tổng quãng chạy (km), tổng phút luyện tập và điểm kỹ thuật trung bình.",
+            "Nếu chưa đăng ký môn cho khối hiện tại, chọn liên kết Chưa đăng ký – đăng ký ngay để chuyển sang trang đăng ký môn.",
+            "Theo dõi biểu đồ quãng chạy 6 tuần gần nhất (chọn Chi tiết để xem trang Tiến độ thể lực) và lịch tập gợi ý trong tuần.",
+            "Chọn trực tiếp giáo án trong mục Giáo án mới nhất để mở bài học."
+          ],
+          note: "Lưu ý: Danh sách giáo án ở trang Tổng quan được lọc tự động theo môn bạn đã đăng ký ở khối hiện tại."
+        },
+        {
+          title: "2. Đăng ký môn thể thao theo khối (10, 11, 12)",
+          href: "student-registration.html",
+          path: "Thanh điều hướng > Đăng ký môn",
+          steps: [
+            "Mỗi năm học chọn 1 môn trong 4 môn nhà trường giảng dạy: Cầu lông, Bóng rổ, Bóng chuyền hoặc Điền kinh.",
+            "Chọn môn tại từng khối chưa đăng ký (Khối 10, Khối 11, Khối 12). Có thể đăng ký từng năm học hoặc chọn nhiều năm rồi lưu cùng lúc.",
+            "Kiểm tra lại lựa chọn và thanh tiến độ đăng ký, sau đó bấm Lưu đăng ký.",
+            "Xem lại trạng thái xác nhận tại mục Lịch sử đăng ký ở cuối trang."
+          ],
+          note: "Lưu ý: Lựa chọn sau khi lưu sẽ bị khóa và không thể tự thay đổi. Nếu cần điều chỉnh, hãy liên hệ giáo viên hoặc quản trị viên."
+        },
+        {
+          title: "3. Học theo giáo án, video động tác và sơ đồ sân",
+          href: "student-lesson-view.html",
+          path: "Thanh điều hướng > Giáo án & video",
+          steps: [
+            "Chọn tuần học trong danh sách Giáo án (chỉ hiển thị các giáo án đã được giáo viên xuất bản cho môn bạn đăng ký).",
+            "Đọc phần Đọc giáo án chi tiết để nắm mục tiêu và tiến trình bài học.",
+            "Xem Video động tác kỹ thuật; dùng các nút điều khiển video để tạm dừng hoặc tua lại từng đoạn.",
+            "Tại Sơ đồ sân tập tương tác, bật hoặc tắt 3 lớp hiển thị (Khu vực kỹ thuật, Vị trí đứng, Đường chạy / Luồng vận động) và chọn hoặc di chuột vào từng đối tượng trên sân để đọc chú thích.",
+            "Bấm vào từng thẻ Flashcard kỹ thuật để lật xem đáp án, sau đó làm phần Trắc nghiệm nhanh động tác và bấm Kiểm tra để xem kết quả."
+          ]
+        },
+        {
+          title: "4. Ghi nhật ký luyện tập và dùng đồng hồ bấm giờ",
+          href: "student-training-log.html",
+          path: "Thanh điều hướng > Khác > Nhật ký luyện tập",
+          steps: [
+            "Khi tập trực tiếp, có thể dùng Đồng hồ bấm giờ: bấm Bắt đầu, khi kết thúc bấm Dừng & điền vào form để tự động điền số phút (hoặc bấm Reset để đặt lại).",
+            "Nhập thông tin buổi tập: Ngày tập (không chọn ngày ở tương lai), Môn, Quãng chạy (0,1–50 km), Số vòng (0–99), Thời gian (5–300 phút), Cường độ (Nhẹ, Trung bình, Cao, Rất cao) và Ghi chú (tối đa 200 ký tự).",
+            "Bấm Thêm buổi tập để lưu lại.",
+            "Bên dưới bảng lịch sử, dùng bộ lọc Môn và Tháng để tra cứu, hoặc bấm Sửa / Xóa trên từng buổi tập khi cần cập nhật."
+          ]
+        },
+        {
+          title: "5. Theo dõi tiến độ thể lực",
+          href: "student-progress.html",
+          path: "Thanh điều hướng > Khác > Tiến độ thể lực",
+          steps: [
+            "Chọn Tất cả môn hoặc lọc riêng một môn ở đầu trang.",
+            "Xem các chỉ số tổng hợp: tổng quãng chạy, tổng phút luyện tập, thời lượng trung bình mỗi buổi và số tuần đã luyện tập.",
+            "Theo dõi hai biểu đồ theo tuần gồm Quãng chạy theo tuần (km) và Thời gian luyện tập theo tuần (phút)."
+          ],
+          note: "Lưu ý: Biểu đồ chỉ hiển thị khi bạn đã ghi ít nhất 1 buổi tập trong Nhật ký luyện tập."
+        },
+        {
+          title: "6. Xem giới thiệu bộ môn & lợi ích GDTT",
+          href: "benefits.html",
+          path: "Thanh điều hướng > Khác > Giới thiệu bộ môn (hoặc Lợi ích GDTT)",
+          steps: [
+            "Mở Khác > Giới thiệu bộ môn để xem chi tiết các môn thể thao, thời lượng và dụng cụ học tập.",
+            "Mở Khác > Lợi ích GDTT để đọc thông tin về lợi ích của Giáo dục thể chất."
+          ]
+        }
+      ],
+      faqs: [
+        ["Vì sao trang Giáo án & video chưa có bài học?", "Kiểm tra xem bạn đã đăng ký môn cho khối hiện tại chưa và giáo viên đã xuất bản giáo án cho môn đó chưa."],
+        ["Vì sao đồng hồ bấm giờ dừng lại nhưng biểu mẫu báo lỗi Thời gian?", "Thời gian hợp lệ của một buổi tập là từ 5 đến 300 phút. Nếu bấm giờ dưới 5 phút, hãy nhập lại đúng thời lượng buổi tập."]
+      ]
+    },
+
+    teacher: {
+      roleLabel: "giáo viên",
+      intro: "Tài liệu hướng dẫn các thao tác giảng dạy và quản lý lớp học dành cho giáo viên trên hệ thống SportCoach.",
+      sections: [
+        {
+          title: "1. Theo dõi bảng tổng quan giảng dạy",
+          href: "teacher-dashboard.html",
+          path: "Thanh điều hướng > Dashboard",
+          steps: [
+            "Xem nhanh 4 chỉ số: tổng số giáo án, số giáo án bản nháp, số học sinh chờ chấm điểm và tổng lượt xem video động tác.",
+            "Theo dõi biểu đồ số lượng học sinh đăng ký theo từng môn.",
+            "Đọc mục Góp ý mới từ học sinh (chọn Xem tất cả để xem toàn bộ danh sách) và kiểm tra bảng Giáo án gần đây.",
+            "Sử dụng các nút lối tắt để chuyển nhanh sang Soạn giáo án mới, Chấm điểm hoặc Thêm video động tác."
+          ]
+        },
+        {
+          title: "2. Quản lý thư viện video động tác",
+          href: "teacher-move-video.html",
+          path: "Thanh điều hướng > Video động tác",
+          steps: [
+            "Chép tệp video MP4 vào thư mục assets/videos/ của dự án (ví dụ: assets/videos/phat-cau.mp4).",
+            "Bấm Thêm động tác (hoặc Sửa trên động tác sẵn có), nhập Tên động tác (tối thiểu 5 ký tự), chọn Môn, Cấp độ (Cơ bản, Trung bình, Nâng cao) và Mô tả kỹ thuật (10–300 ký tự).",
+            "Nhập Đường dẫn video MP4 nằm trong thư mục assets/videos/ và kết thúc bằng .mp4.",
+            "Đặt tên cho 3–6 bước kỹ thuật (mỗi bước tối thiểu 3 ký tự) rồi bấm Lưu động tác.",
+            "Bấm Xem trước để kiểm tra video phát, dùng Vô hiệu hóa / Kích hoạt để ẩn hoặc hiện động tác khi soạn giáo án, hoặc Xóa nếu không còn sử dụng."
+          ],
+          note: "Lưu ý: Nên chuẩn bị video động tác trước để có thể gắn trực tiếp khi soạn giáo án."
+        },
+        {
+          title: "3. Soạn giáo án theo tuần và thiết kế sơ đồ sân",
+          href: "teacher-lesson-plan.html",
+          path: "Thanh điều hướng > Giáo án",
+          steps: [
+            "Bấm Soạn giáo án mới, nhập Tiêu đề giáo án (tối thiểu 8 ký tự), chọn Môn, Lớp, Tuần (1–35) và tùy chọn gắn Video động tác.",
+            "Nhập Mục tiêu (tối thiểu 10 ký tự) và Nội dung phân bổ thời gian (tối thiểu 15 ký tự).",
+            "Sau khi chọn Môn, dùng khung Thiết kế sơ đồ sân tập để đặt vị trí đứng, vẽ đường chạy, tạo khu vực kỹ thuật và chèn chú thích vào ô ghi chú sơ đồ.",
+            "Nhập Nội dung giáo án chi tiết cho học sinh đọc trực tuyến; dùng dấu ## đầu dòng cho tiêu đề mục và dấu - cho gạch đầu dòng.",
+            "Bấm Lưu giáo án (bản nháp). Khi hoàn thiện, bấm Xuất bản trên bảng danh sách để học sinh có thể xem.",
+            "Có thể lọc giáo án theo Môn, Lớp, Trạng thái và thao tác Sửa, Lưu trữ hoặc Xóa."
+          ],
+          note: "Lưu ý: Giáo án ở trạng thái Bản nháp hoặc Đã lưu trữ sẽ không hiển thị với học sinh; chỉ giáo án Đã xuất bản mới hiển thị."
+        },
+        {
+          title: "4. Chấm điểm kỹ thuật",
+          href: "teacher-skill-grading.html",
+          path: "Thanh điều hướng > Chấm điểm",
+          steps: [
+            "Lọc danh sách theo Môn, Lớp, Trạng thái (Đang chờ / Hoàn thành) hoặc tìm theo tên học sinh.",
+            "Mở mục chấm điểm ở dòng học sinh cần đánh giá, nhập Điểm (từ 0 đến 10, cho phép số thập phân) và Nhận xét (tối thiểu 10 ký tự).",
+            "Chọn Lưu nháp nếu muốn chỉnh sửa tiếp sau (giữ trạng thái Đang chờ), hoặc chọn Lưu & Hoàn thành để chốt điểm.",
+            "Theo dõi số lượng đã chấm/đang chờ ở đầu trang và biểu đồ Điểm trung bình theo môn ở cuối trang."
+          ],
+          note: "Lưu ý: Chỉ các bài chấm ở trạng thái Hoàn thành mới được tính vào điểm trung bình của học sinh."
+        },
+        {
+          title: "5. Tổ chức giải đấu và bảng thành tích",
+          href: "teacher-tournament.html",
+          path: "Thanh điều hướng > Giải đấu",
+          steps: [
+            "Bấm Tạo giải đấu, nhập Tên giải (tối thiểu 5 ký tự), chọn Môn, Lớp, Ngày thi đấu, Thể thức (Loại trực tiếp, Vòng tròn tính điểm, Chia bảng) và Trạng thái rồi bấm Lưu giải.",
+            "Mở mục Bảng thành tích trên giải đấu, bấm Thêm đội (tối đa 8 đội), nhập Tên đội (tối thiểu 3 ký tự), Điểm (0–99) và Hiệu số (dạng +12, -8 hoặc 0).",
+            "Bấm Lưu bảng xếp hạng để hệ thống tự động sắp xếp thứ hạng theo điểm giảm dần."
+          ]
+        },
+        {
+          title: "6. Đọc góp ý từ học sinh",
+          href: "visitor-sport-feedback.html",
+          path: "Dashboard > Góp ý mới từ học sinh > Xem tất cả",
+          steps: [
+            "Mở danh sách góp ý từ Dashboard để xem toàn bộ ý kiến học sinh đã gửi theo từng môn học.",
+            "Theo dõi trạng thái Mới hoặc Đã xử lý để phối hợp điều chỉnh lịch tập và bài giảng."
+          ]
+        }
+      ],
+      faqs: [
+        ["Vì sao đã lưu giáo án nhưng học sinh chưa thấy?", "Giáo án mới lưu mặc định ở trạng thái Bản nháp. Hãy bấm nút Xuất bản trên dòng giáo án đó trong bảng danh sách."],
+        ["Vì sao không chọn được một động tác trong ô Video động tác gắn?", "Kiểm tra xem động tác đó có thuộc đúng Môn đã chọn và đang ở trạng thái Đang dùng (chưa bị vô hiệu hóa) hay không."]
+      ]
+    },
+
+    admin: {
+      roleLabel: "quản trị viên",
+      intro: "Tài liệu hướng dẫn các thao tác quản trị hệ thống dành cho quản trị viên trên SportCoach.",
+      sections: [
+        {
+          title: "1. Theo dõi Dashboard quản trị và xử lý góp ý",
+          href: "admin-dashboard.html",
+          path: "Thanh điều hướng > Dashboard",
+          steps: [
+            "Kiểm tra 4 chỉ số tổng quan: tổng tài khoản, tài khoản lưu trữ, môn đang hoạt động và góp ý chưa xử lý.",
+            "Xem biểu đồ phân bổ tài khoản theo vai trò (Quản trị, Giáo viên, Học sinh) và bảng Đăng ký môn gần đây.",
+            "Tại mục Góp ý chờ xử lý, đọc nội dung học sinh gửi và bấm Đã xử lý sau khi tiếp nhận hoặc giải quyết xong."
+          ]
+        },
+        {
+          title: "2. Quản lý tài khoản người dùng",
+          href: "admin-user-management.html",
+          path: "Thanh điều hướng > Người dùng",
+          steps: [
+            "Tìm tài khoản theo họ tên hoặc tên đăng nhập, kết hợp lọc theo Vai trò (Học sinh, Giáo viên, Quản trị) và Trạng thái (Hoạt động, Đã lưu trữ).",
+            "Bấm Thêm tài khoản để tạo mới: nhập Họ tên (tối thiểu 3 ký tự), Tên đăng nhập (tối thiểu 4 ký tự, không dấu, không khoảng trắng), Email, Vai trò và Mật khẩu (tối thiểu 6 ký tự). Nếu là Học sinh, nhập thêm Khối lớp (10–12) và Lớp.",
+            "Bấm Sửa để cập nhật thông tin tài khoản; khi sửa có thể để trống ô mật khẩu để giữ nguyên mật khẩu hiện tại.",
+            "Dùng Lưu trữ / Khôi phục để tạm ngừng hoặc mở lại tài khoản mà không làm mất dữ liệu lịch sử; chỉ dùng Xóa khi cần xóa vĩnh viễn."
+          ],
+          note: "Lưu ý: Hệ thống không cho phép xóa trực tiếp tài khoản quản trị đang đăng nhập."
+        },
+        {
+          title: "3. Cấu hình môn thể thao",
+          href: "admin-sport-config.html",
+          path: "Thanh điều hướng > Cấu hình môn",
+          steps: [
+            "Xem danh sách các môn thể thao kèm số tiết/tuần, thiết bị và số lượt học sinh đã đăng ký.",
+            "Bấm Sửa cấu hình trên từng môn để cập nhật Tên môn (tối thiểu 3 ký tự), Icon, Mô tả (10–200 ký tự), Số tiết/tuần (1–4), Màu nhận diện và Thiết bị & sân bãi (5–120 ký tự), sau đó bấm Lưu cấu hình.",
+            "Bấm Vô hiệu hóa hoặc Kích hoạt để đóng hoặc mở quyền đăng ký mới cho môn đó."
+          ],
+          note: "Lưu ý: Vô hiệu hóa một môn không xóa các lượt đăng ký cũ của học sinh, chỉ ẩn môn đó khỏi danh sách đăng ký mới và soạn giáo án mới."
+        },
+        {
+          title: "4. Tra cứu toàn bộ danh sách góp ý",
+          href: "visitor-sport-feedback.html",
+          path: "Trang Góp ý môn thể thao",
+          steps: [
+            "Mở trang Góp ý môn thể thao để xem toàn bộ góp ý đã gửi (cả trạng thái Mới và Đã xử lý).",
+            "Quay lại Dashboard quản trị để đánh dấu Đã xử lý cho các góp ý đang chờ."
+          ]
+        }
+      ],
+      faqs: [
+        ["Nên dùng Lưu trữ hay Xóa khi người dùng không còn học/làm việc?", "Nên dùng Lưu trữ để giữ lại toàn bộ dữ liệu đăng ký, điểm số và thống kê; có thể Khôi phục lại bất cứ lúc nào."],
+        ["Vô hiệu hóa môn thể thao có ảnh hưởng dữ liệu cũ không?", "Không. Dữ liệu đăng ký trước đó vẫn được giữ nguyên; học sinh chỉ không chọn được môn đó cho các lượt đăng ký mới."]
+      ]
+    }
+  };
+
+  if (user && GUIDES[user.role]) {
+    const g = GUIDES[user.role];
+    document.getElementById("guide-role").textContent = "Hướng dẫn dành cho " + g.roleLabel;
+
+    const sectionsHtml = g.sections.map(sec =>
+      `<h2><a href="${sec.href}">${sec.title}</a></h2>` +
+      `<p class="guide-path">Vị trí: ${sec.path}</p>` +
+      `<ol>${sec.steps.map(s => `<li>${s}</li>`).join("")}</ol>` +
+      (sec.note ? `<p class="guide-note">${sec.note}</p>` : "")
+    ).join("");
+
+    const accountHtml =
+      `<hr>` +
+      `<h2><a href="profile.html">Tài khoản cá nhân và tiện ích chung</a></h2>` +
+      `<ul>` +
+        `<li><strong>Hồ sơ cá nhân:</strong> Chọn tên tài khoản ở góc phải thanh điều hướng, sau đó chọn Hồ sơ cá nhân để cập nhật họ tên, email hoặc đổi mật khẩu (tối thiểu 6 ký tự).</li>` +
+        `<li><strong>Giao diện sáng/tối:</strong> Bấm nút biểu tượng sáng/tối ở góc phải thanh điều hướng để chuyển chế độ hiển thị.</li>` +
+        `<li><strong>Đăng xuất:</strong> Chọn tên tài khoản trên thanh điều hướng và bấm Đăng xuất khi kết thúc phiên làm việc.</li>` +
+      `</ul>`;
+
+    const faqHtml =
+      `<hr>` +
+      `<h2>Câu hỏi thường gặp</h2>` +
+      `<ul>` +
+        g.faqs.map(([q, a]) => `<li><strong>${q}</strong><br>${a}</li>`).join("") +
+      `</ul>`;
+
+    document.getElementById("guide").innerHTML =
+      `<p>${g.intro}</p>` + sectionsHtml + accountHtml + faqHtml;
+  }
+</script>
+</body>
+</html>
